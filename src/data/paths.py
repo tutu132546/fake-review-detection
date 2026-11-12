@@ -28,6 +28,10 @@ DOWNLOAD_CACHE_DIR: Path = RAW_DIR / "_downloads"
 # 统一格式输出目录
 UNIFIED_DIR: Path = PROCESSED_DIR / "unified"
 
+# 账号级视图输出目录（从 unified 评论级表聚合得到）
+ACCOUNTS_DIR: Path = PROCESSED_DIR / "accounts"
+
+
 # ---- 历史文件（保持不动，兼容 step0~step3 与 B/C/D 的既有脚本）----
 LEGACY_YELPCHI_METADATA: Path = RAW_DIR / "metadata.txt"
 LEGACY_YELPCHI_REVIEWS_CSV: Path = RAW_DIR / "YelpChi_reviews.csv"
