@@ -60,6 +60,7 @@ fake-review-detection/
 - 字段定义与账号级表：**[data_dictionary.md 第十一节](data_dictionary.md)**
 - 实测质量与使用陷阱：**[results/data_quality_report.md](results/data_quality_report.md)**
 - 数据现状一页纸、给下游的交接：**[results/data_status.md](results/data_status.md)**
+- 论文第 3 章（数据集与预处理）草稿：**[paper/ch3_datasets_and_preprocessing.md](paper/ch3_datasets_and_preprocessing.md)**
 
 **评估用的划分**：按账号分组、按标签分层，每类账号各取 30% 为测试集，其余为训练集；
 账号归属由 `sha256("v1:42:" + account_id)` 排序决定，与机器和库版本无关。YelpNYC 与 YelpZip
