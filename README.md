@@ -37,7 +37,7 @@ fake-review-detection/
 
 ## 数据集
 
-公开数据 3 个来源 / 5 张论文口径表，加一份自建注入集，全部整理成同一套评论级格式
+公开数据 3 个来源 / 6 张论文口径表，加一份自建注入集，全部整理成同一套评论级格式
 （`user / item / rating / date / label / text`）。
 
 | 数据集 | 规模 | 文本 | 标签来源 | 状态 |
@@ -60,6 +60,12 @@ fake-review-detection/
 - 字段定义与账号级表：**[data_dictionary.md 第十一节](data_dictionary.md)**
 - 实测质量与使用陷阱：**[results/data_quality_report.md](results/data_quality_report.md)**
 - 数据现状一页纸、给下游的交接：**[results/data_status.md](results/data_status.md)**
+- 划分协议、统计与自检：**[results/split_manifest.md](results/split_manifest.md)**
+
+**评估用的划分**：YelpNYC 与 YelpZip 采用**按账号分组、按标签分层**的 60/20/20 划分
+（种子 42），同一账号的全部评论只进一个集合，防止同号跨集的身份泄漏。测试集是"未见过的账号"，
+因此评论级指标不能与按评论随机划分的文献数字直接横比；所有方法必须复用同一份映射
+（`from data.splits import load_split`）。代价与偏差见划分清单第 6 节。
 
 各数据集的引用要求：
 
@@ -116,6 +122,7 @@ pip install -r requirements.txt
 python src/build_unified_data.py download   # 按清单下载（断点续传 + 多镜像回退 + sha256 校验）
 python src/build_unified_data.py build      # 解析 -> 校验 -> 写 parquet + manifest
 python src/build_unified_data.py accounts   # 从评论级聚合出账号级表
+python src/build_unified_data.py split      # 账号级不相交的 train/val/test（YelpNYC、YelpZip）
 python src/build_unified_data.py qa         # 生成 results/data_quality_report.md
 python src/build_unified_data.py verify     # 校验产物与 manifest 一致
 # 一条命令跑完
@@ -130,6 +137,8 @@ python src/build_unified_data.py all
 | `unified/fraudsquad_amazon.parquet` | 三模型合并**视图**，仅供总览，不进 `all_reviews` |
 | `unified/all_reviews.parquet` | 上述 7 张表合并（137 万条），带 `dataset` 列区分来源 |
 | `accounts/<dataset>.parquet` | 账号级表（8 份），含 `account_label` 与 `label_basis` |
+| `splits/<dataset>_{accounts,reviews}.parquet` | YelpNYC / YelpZip 的 train/val/test 映射（账号级不相交） |
+| `splits/split_manifest.json` | 划分协议、统计、自检与内容摘要 |
 | `unified/manifest.json` | 构建时间、原始文件 sha256、各集统计、官方规模对照、文本对齐与残缺行审计 |
 
 下游读数据统一走 `src/data/load.py`：

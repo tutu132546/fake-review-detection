@@ -335,3 +335,25 @@ for batch in iter_reviews("yelpzip", batch_size=50_000):   # 60 万行级别流�
 
 配套校验：`python src/build_unified_data.py verify` 会比对 parquet 与 `manifest.json` 的
 sha256 与行数，防止"本地改过数据但没更新记录"。
+
+## 9. 训练/验证/测试划分（`data/processed/splits/`）
+
+划分协议、统计与自检结果见 [`results/split_manifest.md`](results/split_manifest.md)，
+代码在 `src/data/splits.py`。三条硬规则：
+
+1. **按账号分组**：同一账号的全部评论只进一个集合，防止同号跨集造成身份泄漏。
+   代价是测试集为"未见过的账号"，评论级指标不能与按评论随机划分的文献数字直接横比。
+2. **按账号标签分层**：60% / 20% / 20%（账号数比例），种子 42。评论占比会因水军发评更多而
+   略有偏移（YelpZip 测试集 19.87%），偏移已在清单中列出，不做二次校正。
+3. **划分映射唯一**：所有方法复用同一份 `split` 列；训练拟合、验证选参、测试只报一次。
+
+```python
+from data.splits import load_split
+acc = load_split("yelpnyc", level="account")   # dataset, account_id, account_label, split
+rev = load_split("yelpzip", level="review")    # dataset, review_id, user_id, split
+```
+
+生成命令：`python src/build_unified_data.py split --dataset yelpnyc yelpzip`。
+默认只做数据组本轮负责的 YelpNYC 与 YelpZip；其他数据集需要时显式传 `--dataset`。
+`split_manifest.json` 里存了账号级/评论级**内容摘要**（对 `(id, split)` 排序后取 sha256），
+队友重跑后比对摘要即可确认拿到的是同一份划分。

@@ -1,10 +1,12 @@
-"""统一数据管线 CLI：下载 -> 构建 -> 质检 -> 校验。
+"""统一数据管线 CLI：下载 -> 构建 -> 质检 -> 划分 -> 校验。
 
     python src/build_unified_data.py download            # 按清单下载（可断点续传）
     python src/build_unified_data.py build              # 生成 data/processed/unified/*.parquet
+    python src/build_unified_data.py accounts           # 从评论级聚合账号级表
+    python src/build_unified_data.py split              # 生成账号级不相交的 train/val/test
     python src/build_unified_data.py qa                 # 产出 results/data_quality_report.md
     python src/build_unified_data.py verify             # 校验已构建产物与 manifest 是否一致
-    python src/build_unified_data.py all                # download + build + qa + verify
+    python src/build_unified_data.py all                # download + build + accounts + split + qa + verify
 
 等价写法：`python -m src.data.pipeline <子命令>`（需要从项目根目录运行）。
 """
@@ -41,6 +43,7 @@ from .paths import (
     RAW_YELPNYC_DIR,
     RAW_YELPZIP_DIR,
     RESULTS_DIR,
+    SPLITS_DIR,
     UNIFIED_DIR,
     ensure_dir,
 )
@@ -55,6 +58,7 @@ from .schema import (
     validate_accounts,
     validate_reviews,
 )
+from .splits import DEFAULT_RATIOS, DEFAULT_SEED, SplitResult, save_splits, split_dataset
 
 logger = logging.getLogger(__name__)
 SCHEMA_VERSION = "1.0.0"
@@ -956,6 +960,195 @@ def cmd_accounts(args: argparse.Namespace) -> int:
 
 
 # --------------------------------------------------------------------------
+# train / val / test 划分
+# --------------------------------------------------------------------------
+
+#: 本轮数据组负责划分的数据集（其余数据集的划分由各方法负责人按同一协议自行生成）
+SPLIT_DEFAULT_DATASETS: Tuple[str, ...] = ("yelpnyc", "yelpzip")
+
+#: 划分比例与种子的单一来源（写进清单，任何人重跑都得到同一结果）
+SPLIT_PROTOCOL = {
+    "unit": "account",
+    "account_disjoint": True,
+    "ratios": {"train": DEFAULT_RATIOS[0], "val": DEFAULT_RATIOS[1], "test": DEFAULT_RATIOS[2]},
+    "stratify_by": "account_label",
+    "seed": DEFAULT_SEED,
+    "note": (
+        "同一账号的全部评论进入同一集合；按账号标签分层；比例为账号数比例。"
+        "按账号划分会牺牲一部分评论级指标的可比性（测试集是未见过的账号），"
+        "换来的是排除同号泄漏后的诚实估计。"
+    ),
+}
+
+
+def cmd_split(args: argparse.Namespace) -> int:
+    """按账号分层划分 YelpNYC / YelpZip，并写出清单。
+
+    划分本身不依赖标签以外的任何信息；标签只用于分层，不参与随机顺序以外的决策。
+    """
+    manifest_path = UNIFIED_DIR / MANIFEST_NAME
+    if not manifest_path.exists():
+        logger.error("尚未构建评论级表，请先运行 build")
+        return 1
+
+    names = list(args.dataset or SPLIT_DEFAULT_DATASETS)
+    ratios = tuple(args.ratios) if args.ratios else DEFAULT_RATIOS
+    seed = int(args.seed)
+    ensure_dir(SPLITS_DIR)
+
+    existing = {}
+    split_manifest_path = SPLITS_DIR / "split_manifest.json"
+    if split_manifest_path.exists():
+        with open(split_manifest_path, "r", encoding="utf-8") as f:
+            existing = json.load(f)
+
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "generated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        "generated_by": "src/data/pipeline.py split",
+        "protocol": {**SPLIT_PROTOCOL, "ratios": dict(zip(("train", "val", "test"), ratios)), "seed": seed},
+        "datasets": existing.get("datasets", {}),
+    }
+
+    for name in names:
+        review_path = UNIFIED_DIR / f"{name}.parquet"
+        account_path = ACCOUNTS_DIR / f"{name}.parquet"
+        if not review_path.exists() or not account_path.exists():
+            logger.error("%s 缺少评论级或账号级表，请先运行 build 与 accounts", name)
+            return 1
+
+        reviews = pd.read_parquet(
+            review_path, columns=["review_id", "user_id", "item_id", "date", "label"]
+        )
+        accounts = pd.read_parquet(account_path, columns=["account_id", "account_label"])
+        result: SplitResult = split_dataset(name, reviews, accounts, ratios=ratios, seed=seed)
+        files = save_splits(result, SPLITS_DIR)
+
+        entry = {
+            "rows": int(len(reviews)),
+            "accounts": int(len(accounts)),
+            "seed": seed,
+            "ratios": dict(zip(("train", "val", "test"), result.ratios)),
+            "stats": result.stats,
+            "checks": result.checks,
+            "digests": {"accounts": result.account_digest, "reviews": result.review_digest},
+            "files": {k: str(Path(v).relative_to(PROJECT_ROOT)) for k, v in files.items()},
+        }
+        payload["datasets"][name] = entry
+        b = result.stats["by_split"]
+        logger.info(
+            "%s：账号 %d（train %d / val %d / test %d），评论 %d（%.2f%% / %.2f%% / %.2f%%）",
+            name, len(accounts),
+            b["train"]["accounts"], b["val"]["accounts"], b["test"]["accounts"],
+            len(reviews),
+            100 * b["train"]["reviews_share"], 100 * b["val"]["reviews_share"], 100 * b["test"]["reviews_share"],
+        )
+
+    with open(split_manifest_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+
+    report_path = RESULTS_DIR / "split_manifest.md"
+    report_path.write_text(render_split_report(payload), encoding="utf-8")
+    logger.info("划分清单已写入 %s", report_path.relative_to(PROJECT_ROOT))
+    print(json.dumps({k: v["checks"] for k, v in payload["datasets"].items()}, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _fmt_pct(x: float) -> str:
+    return f"{100 * x:.2f}%"
+
+
+def render_split_report(payload: dict) -> str:
+    """把划分清单渲染成可直接贴进论文/给队友看的一页纸。"""
+    lines: List[str] = []
+    p = payload["protocol"]
+    lines += [
+        "# 数据划分清单（train / val / test）",
+        "",
+        "> 由 `python src/build_unified_data.py split` 自动生成，请勿手改。",
+        f"> 生成时间：{payload['generated_at']}　|　比例："
+        f"{p['ratios']['train']:.0%} / {p['ratios']['val']:.0%} / {p['ratios']['test']:.0%}"
+        f"（按账号数）　|　随机种子：{p['seed']}",
+        "",
+        "## 1. 协议",
+        "",
+        "* **划分单位是账号，不是评论**。同一账号的全部评论进入同一集合，防止同号跨集造成的身份泄漏。",
+        "* 按账号标签 `account_label` 分层，保证三集的水军账号比例与全集一致。",
+        "* 只使用公开的账号 ID 与标签做分层，随机顺序由固定种子决定；任何方法都复用同一份映射。",
+        "* 训练集用于拟合，验证集用于选超参与定阈值，**测试集只在最终报告时使用一次**。",
+        "* 代价：测试集是训练时未见过的账号，评论级指标不能与文献中「按评论随机划分」的结果直接横比。",
+        "",
+        "## 2. 划分总表",
+        "",
+        "| 数据集 | 集合 | 账号数 | 账号占比 | 评论数 | 评论占比 | 假评论数 | 假评率 | 商家数 | 时间范围 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for name, ds in payload["datasets"].items():
+        for split in ("train", "val", "test"):
+            s = ds["stats"]["by_split"][split]
+            lines.append(
+                f"| {name} | {split} | {s['accounts']:,} | {_fmt_pct(s['accounts_share'])} | "
+                f"{s['reviews']:,} | {_fmt_pct(s['reviews_share'])} | {s['fake_reviews']:,} | "
+                f"{_fmt_pct(s['fake_ratio'])} | {s['items']:,} | {s['date_min']} ~ {s['date_max']} |"
+            )
+    lines += [
+        "",
+        "## 3. 自检结果",
+        "",
+        "| 数据集 | 账号跨集 | 未分配评论 | review_id 重复 | 训练/测试商家重合 | 比例偏差（账号） |",
+        "|---|---:|---:|---:|---:|---|",
+    ]
+    for name, ds in payload["datasets"].items():
+        c, s = ds["checks"], ds["stats"]
+        shares = [s["by_split"][k]["accounts_share"] for k in ("train", "val", "test")]
+        targets = [p["ratios"][k] for k in ("train", "val", "test")]
+        dev = max(abs(a - b) for a, b in zip(shares, targets))
+        overlap = c["account_overlap"]
+        lines.append(
+            f"| {name} | {sum(overlap.values())} | {c['unassigned']} | {c['review_id_duplicated']} | "
+            f"{s['train_test_item_overlap']:,} / {s['train_test_item_overlap_ratio']:.1%} | {dev * 100:.3f} pp |"
+        )
+    lines += [
+        "",
+        "## 4. 划分摘要（用于跨机器核对）",
+        "",
+        "摘要是对 `(id, split)` 排序后取 sha256，与 parquet 字节无关；队友在自己机器上重跑后，"
+        "只要两个摘要相同，就说明拿到的是同一份划分。",
+        "",
+        "| 数据集 | 账号级摘要 | 评论级摘要 |",
+        "|---|---|---|",
+    ]
+    for name, ds in payload["datasets"].items():
+        lines.append(f"| {name} | `{ds['digests']['accounts'][:16]}…` | `{ds['digests']['reviews'][:16]}…` |")
+
+    lines += [
+        "",
+        "## 5. 下游怎么用",
+        "",
+        "```python",
+        "import sys; sys.path.insert(0, \"src\")",
+        "from data.splits import load_split",
+        "",
+        "acc = load_split(\"yelpnyc\", level=\"account\")   # dataset, account_id, account_label, split",
+        "rev = load_split(\"yelpnyc\", level=\"review\")    # dataset, review_id, user_id, split",
+        "train_ids = set(rev.loc[rev.split == \"train\", \"review_id\"])",
+        "```",
+        "",
+        "## 6. 需要注明的偏差",
+        "",
+        "* **评论占比会偏离 60/20/20**：水军账号平均发评更多，账号数配平后评论数自然偏移。"
+        "报告里已如实列出，不做二次校正（按评论数配平会破坏分层）。",
+        "* **商家会跨集**：账号不相交不等于商家不相交，同一家店的评论会出现在三个集合里。"
+        "这是现实场景（新账号评论老店），但不要据此声称「商家冷启动」已被处理。",
+        "* **YelpZip 少 38 个账号**：原始镜像有 140 行导出残缺、无标签，这 38 个账号无法进入划分，"
+        "占总账号数的 0.015%，不影响结论。",
+        "* **不得用测试集调参**：包括阈值、k 值、特征筛选。验证集的作用就在这里。",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 
@@ -982,10 +1175,20 @@ def build_parser() -> argparse.ArgumentParser:
     ac.add_argument("--dataset", nargs="*", help="只处理指定数据集")
     ac.set_defaults(func=cmd_accounts)
 
+    sp = sub.add_parser("split", help="生成账号级不相交的 train/val/test 划分")
+    sp.add_argument(
+        "--dataset", nargs="*", default=list(SPLIT_DEFAULT_DATASETS),
+        help=f"要划分的数据集（默认 {' '.join(SPLIT_DEFAULT_DATASETS)}）",
+    )
+    sp.add_argument("--ratios", nargs=3, type=float, default=list(DEFAULT_RATIOS),
+                    metavar=("TRAIN", "VAL", "TEST"), help="三集比例，默认 0.6 0.2 0.2")
+    sp.add_argument("--seed", type=int, default=DEFAULT_SEED, help=f"随机种子，默认 {DEFAULT_SEED}")
+    sp.set_defaults(func=cmd_split)
+
     v = sub.add_parser("verify", help="校验产物")
     v.set_defaults(func=cmd_verify)
 
-    a = sub.add_parser("all", help="download + build + accounts + qa + verify")
+    a = sub.add_parser("all", help="download + build + accounts + split + qa + verify")
     a.add_argument("--force", action="store_true")
     a.set_defaults(func=None)
     return p
@@ -1005,6 +1208,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         rc = cmd_download(ns)
         rc = cmd_build(argparse.Namespace(dataset=None, no_combined=False)) or rc
         cmd_accounts(argparse.Namespace(dataset=None))
+        cmd_split(argparse.Namespace(dataset=None, ratios=list(DEFAULT_RATIOS), seed=DEFAULT_SEED))
         cmd_qa(argparse.Namespace())
         cmd_verify(argparse.Namespace())
         return rc

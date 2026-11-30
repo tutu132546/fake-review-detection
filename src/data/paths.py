@@ -31,6 +31,9 @@ UNIFIED_DIR: Path = PROCESSED_DIR / "unified"
 # 账号级视图输出目录（从 unified 评论级表聚合得到）
 ACCOUNTS_DIR: Path = PROCESSED_DIR / "accounts"
 
+# train/val/test 划分输出目录（账号级不相交，见 src/data/splits.py）
+SPLITS_DIR: Path = PROCESSED_DIR / "splits"
+
 
 # ---- 历史文件（保持不动，兼容 step0~step3 与 B/C/D 的既有脚本）----
 LEGACY_YELPCHI_METADATA: Path = RAW_DIR / "metadata.txt"
