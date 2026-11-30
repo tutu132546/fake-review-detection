@@ -172,6 +172,7 @@ YelpNYC 同样没有官方摘要（作者只给 Dropbox 发布包），但它的
 - **官方出处**：<https://shebuti.com/yelpzip-dataset/>
 - **引用**：Rayana, Akoglu. KDD 2015.
 - **官方规模**：608,598 条评论 / 260,277 名用户 / 5,044 家餐厅，13.22% 被过滤。
+- **页面原文**："This dataset contains reviews from 5,044 restaurants by 260,277 reviewers."（`shebuti.com/yelpzip-dataset/`。二手资料偶有写成 260,227 的，与实测 260,239 + 38 对不上，以页面原文为准。）
 - **我们实际用的文件**：`data/raw/yelpzip/yelpzip.csv`（410,865,364 字节，
   sha256 `78f92e83574208f8…`），通过 ModelScope 公开镜像
   <https://www.modelscope.cn/datasets/jimmyliu12345/yelpzip> 取得（官方页无直链）。
