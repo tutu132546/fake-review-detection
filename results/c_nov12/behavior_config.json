@@ -1,0 +1,14 @@
+{
+  "seed": 42,
+  "random_repeats": 30,
+  "input_sha256": {
+    "fraudsquad_llama3": "de4d5b2bdecc0536303de55f22ab1e98eedb2e5d37be95944dd79cf91988dd30",
+    "fraudsquad_qwen2": "522eb512568a42fa30716c096e66f889c8735af8371ec92226ba145b23ae205d",
+    "fraudsquad_qwen_dsr1": "6f5d8416e539d236c533f584671bac4af4f2c7c2e822431b25cde1690468282e"
+  },
+  "targets_sha256": "713ceee72854e7d500f6c2760ccebef87bddecbe863bd376090e3a665a00f6ec",
+  "eligible": "saved DCFO-valid cases, shared between arms",
+  "budget": "one preassigned category attempt per account, at most two existing synthetic events",
+  "actual_cost": "reported separately, including zero-effect attempts",
+  "selection": "LOF Top-20 per generation model, then fixed original validity mask"
+}

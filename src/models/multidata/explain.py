@@ -22,7 +22,7 @@ if __name__=='__main__':
  if len(sys.argv)>1:worker(sys.argv[1],int(sys.argv[2]),float(sys.argv[3]),sys.argv[4]);sys.exit()
  jobs=[]
  for ds in ['fraudsquad_llama3','fraudsquad_qwen2','fraudsquad_qwen_dsr1']:
-  f,x=data(ds);s=score(x);t=float(np.quantile(s[f.cohort=='native'],.95));ids=np.flatnonzero((s>t)&(f.cohort=='hijacked_llm'));ids=sorted(ids,key=lambda i:(-s[i],f.user_id[i]))[:20]
+  f,x=data(ds);s=score(x);t=float(np.quantile(s[f.cohort=='native'],.95));ids=np.flatnonzero((s>t)&(f.cohort.isin(['hijacked_llm', 'hijacked_by_llm'])));ids=sorted(ids,key=lambda i:(-s[i],f.user_id[i]))[:20]
   for i in ids:jobs.append(dict(ds=ds,i=int(i),uid=f.user_id[i],before=float(s[i]),threshold=t))
  (D/'targets.json').write_text(json.dumps(jobs))
  def run(j):

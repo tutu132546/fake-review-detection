@@ -1,0 +1,367 @@
+{
+  "evaluation_files_sha256": {
+    "src/eval/evaluate.py": "e79dce9865079e2ce0012df04898c75972ea4be29e19630680ef56823cd57461",
+    "src/eval/splits.py": "e790b0b5da59bc410ea3b56db1a1b44ad3c44b532c54d40c144a762d951ec7d5",
+    "src/data/paths.py": "d5e3b723836ade131f4defc9cc3c1fec6f102873bdf666449becf2e68af558cb",
+    "results/eval_split_manifest.csv": "8162dea14bb7d0e92deadf2b8e7a816c47d1808f8526f6aae9a69e9a1e98c60f"
+  },
+  "input_score_manifests": {
+    "fraudsquad_llama3": {
+      "dataset": "fraudsquad_llama3",
+      "feature_sha256": "de4d5b2bdecc0536303de55f22ab1e98eedb2e5d37be95944dd79cf91988dd30",
+      "scores_sha256": "2c4f407aa024c52a2e58acba0894c2da8a57d8696e83fac3c30e7b16de2c6326",
+      "rows": 8092,
+      "score_columns": [
+        "lof_score",
+        "iforest_score",
+        "dbscan_core_distance"
+      ],
+      "score_direction": "higher_is_more_anomalous",
+      "features": [
+        "n_reviews_z",
+        "active_days_z",
+        "daily_avg_reviews_z",
+        "max_daily_reviews_z",
+        "burstiness_z",
+        "rating_deviation_z",
+        "extreme_ratio_z",
+        "burstiness_missing"
+      ],
+      "parameters": {
+        "LOF": {
+          "n_neighbors": 20,
+          "algorithm": "kd_tree",
+          "n_jobs": 2
+        },
+        "iForest": {
+          "n_estimators": 200,
+          "max_samples": 256,
+          "random_state": 42,
+          "n_jobs": 2
+        },
+        "DBSCAN": {
+          "eps": 0.5,
+          "min_samples": 5,
+          "algorithm": "kd_tree",
+          "n_jobs": 1
+        }
+      },
+      "fit_population": "all_except_self_injected",
+      "preprocessing": "provided_z_columns_and_burstiness_missing",
+      "row_order": "user_id_lexicographic_ascending",
+      "bootstrap": {
+        "repeats": 1000,
+        "seed": 42,
+        "method": "stratified_paired_percentile"
+      },
+      "warnings": [
+        "Duplicate values are leading to incorrect results. Increase the number of neighbors for more accurate results."
+      ],
+      "environment": {
+        "python": "3.13.7",
+        "numpy": "2.2.6",
+        "pandas": "2.3.3",
+        "scipy": "1.16.2",
+        "sklearn": "1.7.2"
+      }
+    },
+    "fraudsquad_qwen2": {
+      "dataset": "fraudsquad_qwen2",
+      "feature_sha256": "522eb512568a42fa30716c096e66f889c8735af8371ec92226ba145b23ae205d",
+      "scores_sha256": "4348902be279828e3f2b0e3ed681fbaffff0a43df444aa4486a924aec172ba82",
+      "rows": 8092,
+      "score_columns": [
+        "lof_score",
+        "iforest_score",
+        "dbscan_core_distance"
+      ],
+      "score_direction": "higher_is_more_anomalous",
+      "features": [
+        "n_reviews_z",
+        "active_days_z",
+        "daily_avg_reviews_z",
+        "max_daily_reviews_z",
+        "burstiness_z",
+        "rating_deviation_z",
+        "extreme_ratio_z",
+        "burstiness_missing"
+      ],
+      "parameters": {
+        "LOF": {
+          "n_neighbors": 20,
+          "algorithm": "kd_tree",
+          "n_jobs": 2
+        },
+        "iForest": {
+          "n_estimators": 200,
+          "max_samples": 256,
+          "random_state": 42,
+          "n_jobs": 2
+        },
+        "DBSCAN": {
+          "eps": 0.5,
+          "min_samples": 5,
+          "algorithm": "kd_tree",
+          "n_jobs": 1
+        }
+      },
+      "fit_population": "all_except_self_injected",
+      "preprocessing": "provided_z_columns_and_burstiness_missing",
+      "row_order": "user_id_lexicographic_ascending",
+      "bootstrap": {
+        "repeats": 1000,
+        "seed": 42,
+        "method": "stratified_paired_percentile"
+      },
+      "warnings": [
+        "Duplicate values are leading to incorrect results. Increase the number of neighbors for more accurate results."
+      ],
+      "environment": {
+        "python": "3.13.7",
+        "numpy": "2.2.6",
+        "pandas": "2.3.3",
+        "scipy": "1.16.2",
+        "sklearn": "1.7.2"
+      }
+    },
+    "fraudsquad_qwen_dsr1": {
+      "dataset": "fraudsquad_qwen_dsr1",
+      "feature_sha256": "6f5d8416e539d236c533f584671bac4af4f2c7c2e822431b25cde1690468282e",
+      "scores_sha256": "8fce0000a3e6a50e23570abfb0769108a06f9df17f135e8491807d48ea587c7e",
+      "rows": 8092,
+      "score_columns": [
+        "lof_score",
+        "iforest_score",
+        "dbscan_core_distance"
+      ],
+      "score_direction": "higher_is_more_anomalous",
+      "features": [
+        "n_reviews_z",
+        "active_days_z",
+        "daily_avg_reviews_z",
+        "max_daily_reviews_z",
+        "burstiness_z",
+        "rating_deviation_z",
+        "extreme_ratio_z",
+        "burstiness_missing"
+      ],
+      "parameters": {
+        "LOF": {
+          "n_neighbors": 20,
+          "algorithm": "kd_tree",
+          "n_jobs": 2
+        },
+        "iForest": {
+          "n_estimators": 200,
+          "max_samples": 256,
+          "random_state": 42,
+          "n_jobs": 2
+        },
+        "DBSCAN": {
+          "eps": 0.5,
+          "min_samples": 5,
+          "algorithm": "kd_tree",
+          "n_jobs": 1
+        }
+      },
+      "fit_population": "all_except_self_injected",
+      "preprocessing": "provided_z_columns_and_burstiness_missing",
+      "row_order": "user_id_lexicographic_ascending",
+      "bootstrap": {
+        "repeats": 1000,
+        "seed": 42,
+        "method": "stratified_paired_percentile"
+      },
+      "warnings": [
+        "Duplicate values are leading to incorrect results. Increase the number of neighbors for more accurate results."
+      ],
+      "environment": {
+        "python": "3.13.7",
+        "numpy": "2.2.6",
+        "pandas": "2.3.3",
+        "scipy": "1.16.2",
+        "sklearn": "1.7.2"
+      }
+    },
+    "yelpchi": {
+      "dataset": "yelpchi",
+      "feature_sha256": "9b39675b006464e8a6126863aa56091040a6fdb6a7638feec56fe26828e897de",
+      "scores_sha256": "041efb8fc94cf2696ac26a41760b742844770ad2cb20c899db83a9d27071488f",
+      "rows": 37763,
+      "score_columns": [
+        "lof_score",
+        "iforest_score",
+        "dbscan_core_distance"
+      ],
+      "score_direction": "higher_is_more_anomalous",
+      "features": [
+        "n_reviews_z",
+        "active_days_z",
+        "daily_avg_reviews_z",
+        "max_daily_reviews_z",
+        "burstiness_z",
+        "rating_deviation_z",
+        "extreme_ratio_z",
+        "burstiness_missing"
+      ],
+      "parameters": {
+        "LOF": {
+          "n_neighbors": 20,
+          "algorithm": "kd_tree",
+          "n_jobs": 2
+        },
+        "iForest": {
+          "n_estimators": 200,
+          "max_samples": 256,
+          "random_state": 42,
+          "n_jobs": 2
+        },
+        "DBSCAN": {
+          "eps": 0.5,
+          "min_samples": 5,
+          "algorithm": "kd_tree",
+          "n_jobs": 1
+        }
+      },
+      "fit_population": "all_except_self_injected",
+      "preprocessing": "provided_z_columns_and_burstiness_missing",
+      "row_order": "user_id_lexicographic_ascending",
+      "bootstrap": {
+        "repeats": 1000,
+        "seed": 42,
+        "method": "stratified_paired_percentile"
+      },
+      "warnings": [
+        "Duplicate values are leading to incorrect results. Increase the number of neighbors for more accurate results."
+      ],
+      "environment": {
+        "python": "3.13.7",
+        "numpy": "2.2.6",
+        "pandas": "2.3.3",
+        "scipy": "1.16.2",
+        "sklearn": "1.7.2"
+      }
+    },
+    "yelpnyc": {
+      "dataset": "yelpnyc",
+      "feature_sha256": "8131852256089c67b92c1362015fb65d0b69295aed903f820ae30f3da3b66b7c",
+      "scores_sha256": "5924a2e9ce92bd73adfd64bc39f9f51ac3721534723f67cf3c89e4fb16b51cd4",
+      "rows": 160225,
+      "score_columns": [
+        "lof_score",
+        "iforest_score",
+        "dbscan_core_distance"
+      ],
+      "score_direction": "higher_is_more_anomalous",
+      "features": [
+        "n_reviews_z",
+        "active_days_z",
+        "daily_avg_reviews_z",
+        "max_daily_reviews_z",
+        "burstiness_z",
+        "rating_deviation_z",
+        "extreme_ratio_z",
+        "burstiness_missing"
+      ],
+      "parameters": {
+        "LOF": {
+          "n_neighbors": 20,
+          "algorithm": "kd_tree",
+          "n_jobs": 2
+        },
+        "iForest": {
+          "n_estimators": 200,
+          "max_samples": 256,
+          "random_state": 42,
+          "n_jobs": 2
+        },
+        "DBSCAN": {
+          "eps": 0.5,
+          "min_samples": 5,
+          "algorithm": "kd_tree",
+          "n_jobs": 1
+        }
+      },
+      "fit_population": "all_except_self_injected",
+      "preprocessing": "provided_z_columns_and_burstiness_missing",
+      "row_order": "user_id_lexicographic_ascending",
+      "bootstrap": {
+        "repeats": 1000,
+        "seed": 42,
+        "method": "stratified_paired_percentile"
+      },
+      "warnings": [
+        "Duplicate values are leading to incorrect results. Increase the number of neighbors for more accurate results."
+      ],
+      "environment": {
+        "python": "3.13.7",
+        "numpy": "2.2.6",
+        "pandas": "2.3.3",
+        "scipy": "1.16.2",
+        "sklearn": "1.7.2"
+      }
+    },
+    "yelpzip": {
+      "dataset": "yelpzip",
+      "feature_sha256": "15a96a917d810d14758cef11ea18cde72016d1c910a137ef7ba8b14f4028117a",
+      "scores_sha256": "fc782e2e98f011c328a20c5adeb2601daf921d908f346744693983c6e95a0097",
+      "rows": 260239,
+      "score_columns": [
+        "lof_score",
+        "iforest_score",
+        "dbscan_core_distance"
+      ],
+      "score_direction": "higher_is_more_anomalous",
+      "features": [
+        "n_reviews_z",
+        "active_days_z",
+        "daily_avg_reviews_z",
+        "max_daily_reviews_z",
+        "burstiness_z",
+        "rating_deviation_z",
+        "extreme_ratio_z",
+        "burstiness_missing"
+      ],
+      "parameters": {
+        "LOF": {
+          "n_neighbors": 20,
+          "algorithm": "kd_tree",
+          "n_jobs": 2
+        },
+        "iForest": {
+          "n_estimators": 200,
+          "max_samples": 256,
+          "random_state": 42,
+          "n_jobs": 2
+        },
+        "DBSCAN": {
+          "eps": 0.5,
+          "min_samples": 5,
+          "algorithm": "kd_tree",
+          "n_jobs": 1
+        }
+      },
+      "fit_population": "all_except_self_injected",
+      "preprocessing": "provided_z_columns_and_burstiness_missing",
+      "row_order": "user_id_lexicographic_ascending",
+      "bootstrap": {
+        "repeats": 1000,
+        "seed": 42,
+        "method": "stratified_paired_percentile"
+      },
+      "warnings": [
+        "Duplicate values are leading to incorrect results. Increase the number of neighbors for more accurate results."
+      ],
+      "environment": {
+        "python": "3.13.7",
+        "numpy": "2.2.6",
+        "pandas": "2.3.3",
+        "scipy": "1.16.2",
+        "sklearn": "1.7.2"
+      }
+    }
+  },
+  "evaluation": "E evaluate.py defaults: seed 42, 1000 stratified bootstrap repetitions",
+  "split_policy": "Generate using E assign_split, accept only matching registered digest",
+  "adapter_sha256": "ae58dff380a0f0a86d531e0149fb8320195514f113abeef14b266aac2e773be2"
+}
