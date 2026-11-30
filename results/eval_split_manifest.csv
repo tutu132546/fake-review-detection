@@ -1,0 +1,5 @@
+dataset,split_version,seed,test_fraction,n_accounts,n_positive,n_train,n_test,n_test_positive,digest
+yelpchi,v1,42,0.3,38063,7739,26644,11419,2322,0d57503ce3dac5dee98a7f1a44fd004af573329b0cac81b019dbc314b71a9bba
+fraudsquad_llama3,v1,42,0.3,8092,1250,5664,2428,375,cdb7acb1213945d54e75fd455fcefeb89437c1d0ab88a0826ca66bac4e451647
+fraudsquad_qwen2,v1,42,0.3,8092,1250,5664,2428,375,cdb7acb1213945d54e75fd455fcefeb89437c1d0ab88a0826ca66bac4e451647
+fraudsquad_qwen_dsr1,v1,42,0.3,8092,1250,5664,2428,375,0d585fa60fe61fd8af1bcaca240aa65da968916b1130f39dc70c6b91a6791b88
