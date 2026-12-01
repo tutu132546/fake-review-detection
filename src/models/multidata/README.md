@@ -1,5 +1,7 @@
 # C 组检测与解释复现
 
+12月1日补充：最新五表统一评估见 `results/c_dec1/`，YelpChi待恢复注入前特征；#12仓库输入联调尚未完成。以下保留冻结数据复跑说明。
+
 11 月 30 日更新：结果见 `results/c_nov12/11月30日审核补充.md`，论文草稿见 `paper/5.1_检测与解释检验.md`。原18行全体账号结果保留；统一测试集结果单独列出，不能混用。实验3后续由刘庭佳负责，本目录保留既有实验及随机编辑对照供交接。
 
 ## 默认输入与历史复跑
@@ -15,7 +17,7 @@ $env:C_RUN_DIR='data/processed/c_nov30_scores'
 python src/models/multidata/detect.py
 ```
 
-detect 默认处理六张表，不重新拟合已交付 scaler，使用七个 `_z` 列及 `burstiness_missing`。逐账号分数写入 `<C_RUN_DIR>/<dataset>/scores.csv`，伴随输入哈希、分数哈希、参数和环境清单。LOF k=20；iForest 200棵树、子样本256、seed42；DBSCAN eps=0.5、min_samples=5，连续分数为距最近核心样本的距离。DBSCAN 主参数待队长统一；没有按标签调参。YelpChi 原实验排除 self_injected，其他表保留全体账号。
+detect 默认处理六张表，不重新拟合已交付 scaler，使用七个 `_z` 列及 `burstiness_missing`。逐账号分数写入 `<C_RUN_DIR>/<dataset>/scores.csv`，伴随输入哈希、分数哈希、参数和环境清单。LOF k=20；iForest 200棵树、子样本256、seed42；DBSCAN eps=0.5、min_samples=5，连续分数为距最近核心样本的距离。DBSCAN 主参数已由队长确认；没有按标签调参。YelpChi 原实验排除 self_injected，其他表保留全体账号。
 
 **本次已执行的数值复跑使用冻结的旧交接文件**，并非合并后的 #12 数据。精确复跑需显式启用旧输入：
 
@@ -33,7 +35,7 @@ python src/models/multidata/detect.py
 
 ## 统一测试集评估：调用 E 的原版代码
 
-E 协议版本为 `feat/e-eval-split` 提交 `da63ee1b38a91c2f152dfa2094903fcf753abdea`。准备该版本的独立 checkout，包含 `src/eval/`、`src/data/paths.py` 和 `results/eval_split_manifest.csv`。不要把 E 的代码另复制到本 PR。
+E 协议版本为 `feat/e-eval-split` 提交 `fba351d137c6625bc5a7ba742000fe5d4c3b7511`。准备该版本的独立 checkout，包含 `src/eval/`、`src/data/paths.py` 和 `results/eval_split_manifest.csv`。不要把 E 的代码另复制到本 PR。
 
 ```powershell
 python src/models/multidata/evaluate_team.py --scores-root data/processed/c_nov30_scores --evaluation-root ../e-eval-checkout --output data/processed/c_team_eval
@@ -41,7 +43,7 @@ python src/models/multidata/evaluate_team.py --scores-root data/processed/c_nov3
 
 适配器读取已有分数，补充同份特征表的 `n_reviews` 参照分数，导出 `dataset,method,account_id,score,needs_labels` 五列，所有方法 `needs_labels=0`。特征哈希不符会报错。划分由 E 原版 `assign_split()` 生成：标签内按账号哈希排序、seed42、测试比例30%，不能用 sklearn 随机划分替代。只有摘要与 E 登记清单完全相同才写入独立 checkout 的划分目录并调用原版 `evaluate.py`，已有不同划分不会覆盖。
 
-输出 `team_evaluation.csv/md`、`split_status.csv`、`evaluation_provenance.json`。AUC 区间为 E 默认1000次分层配对 bootstrap。同表拟合、仅测试账号计分，属于传导式无监督评估，未宣称新账号泛化性能。本次 FraudSquad 三版匹配；YelpChi 人群不匹配；NYC/Zip 尚无登记清单。未匹配分数仍导出，但不计入已验证统一结果。这里只重新评估分数，不重拟合检测器。
+输出 `team_evaluation.csv/md`、`split_status.csv`、`evaluation_provenance.json`。AUC 区间为 E 默认1000次分层配对 bootstrap。同表拟合、仅测试账号计分，属于传导式无监督评估，未宣称新账号泛化性能。12月1日 FraudSquad 三版及NYC/Zip均与新版清单匹配；YelpChi仍有人群缺口。未匹配分数仍导出，但不计入已验证统一结果。这里只重新评估分数，不重拟合检测器。
 
 ## DCFO 与解释对照
 
