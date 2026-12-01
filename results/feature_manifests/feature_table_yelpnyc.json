@@ -1,0 +1,73 @@
+{
+  "feature_version": "1.0.0",
+  "dataset_id": "yelpnyc",
+  "built_at": "2026-12-01T14:11:30+08:00",
+  "git_commit": "31e54b4c62eef04889afec63369a9e6ee705b2b1",
+  "unified_manifest_sha256": "caf99a9c48dbc650a1316bb894b36529e2f84c7c870eee3cbe94775e57bb6e42",
+  "source_files": [
+    {
+      "path": "C:\\Users\\31039\\Desktop\\work\\挖掘机\\fake-review-detection\\data\\processed\\unified\\yelpnyc.parquet",
+      "sha256": "caf99a9c48dbc650a1316bb894b36529e2f84c7c870eee3cbe94775e57bb6e42",
+      "rows": 359052
+    }
+  ],
+  "rows": 160225,
+  "accounts": 160225,
+  "label_counts": {
+    "0": 131729,
+    "1": 28496
+  },
+  "cohort_counts": {
+    "native": 160225
+  },
+  "text_available": 1,
+  "feature_list": [
+    "n_reviews",
+    "active_days",
+    "daily_avg_reviews",
+    "max_daily_reviews",
+    "burstiness",
+    "rating_deviation",
+    "extreme_ratio"
+  ],
+  "scaler": {
+    "path": "data/processed/features/scaler_yelpnyc.json",
+    "sha256": "72a511eb97c18725378858e3d1235c7d74f632e1d3c2707b169a835a1d3a9e63",
+    "fit_population": "all_accounts"
+  },
+  "missing_rates": {
+    "n_reviews": 0.0,
+    "active_days": 0.0,
+    "daily_avg_reviews": 0.0,
+    "max_daily_reviews": 0.0,
+    "burstiness": 0.8283,
+    "rating_deviation": 0.0,
+    "extreme_ratio": 0.0,
+    "review_rating": 0.0
+  },
+  "label_encoding_check": "passed",
+  "qa": {
+    "schema_violations": 0,
+    "constraint_violations": 0,
+    "nan_feature_cells": 0,
+    "daily_avg_max_abs_diff": 0.0,
+    "z_mean_max_abs": 0.0,
+    "z_std_max_dev": 0.0,
+    "degenerate_features": [],
+    "rows": 160225
+  },
+  "known_issues": [],
+  "env": {
+    "python": "3.14.5",
+    "pandas": "3.0.5",
+    "numpy": "2.5.1",
+    "scikit_learn": "1.9.1",
+    "PYTHONHASHSEED": "0"
+  },
+  "python": "C:\\Users\\31039\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+  "table": {
+    "path": "data/processed/features/feature_table_yelpnyc.csv",
+    "sha256": "8131852256089c67b92c1362015fb65d0b69295aed903f820ae30f3da3b66b7c"
+  },
+  "source_dataset": "yelpnyc"
+}

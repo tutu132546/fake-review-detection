@@ -1,13 +1,13 @@
 {
   "feature_version": "1.0.0",
   "dataset_id": "yelpzip",
-  "built_at": "2026-11-03T19:01:57+08:00",
-  "git_commit": "3c82a2bda77290e3647e27eaf31e67c0143b3253",
-  "unified_manifest_sha256": "3dc80622c697bfd33c3e4ef8865ef5341a0256b310388b153d99f14c785d31a3",
+  "built_at": "2026-12-01T14:08:22+08:00",
+  "git_commit": "31e54b4c62eef04889afec63369a9e6ee705b2b1",
+  "unified_manifest_sha256": "6bf25662c67b1650381a4055eaffcc866e97e2541dfa5c57c1e3fcaf91fee2e4",
   "source_files": [
     {
       "path": "C:\\Users\\31039\\Desktop\\work\\挖掘机\\fake-review-detection\\data\\processed\\unified\\yelpzip.parquet",
-      "sha256": "3dc80622c697bfd33c3e4ef8865ef5341a0256b310388b153d99f14c785d31a3",
+      "sha256": "6bf25662c67b1650381a4055eaffcc866e97e2541dfa5c57c1e3fcaf91fee2e4",
       "rows": 608458
     }
   ],

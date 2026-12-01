@@ -1,6 +1,6 @@
 # 特征表 QA：yelpchi
 
-- 数据版本：feature_version=1.0.0，built_at=2026-11-03T18:57:47+08:00，commit=3c82a2bda77290e3647e27eaf31e67c0143b3253
+- 数据版本：feature_version=1.0.0，built_at=2026-12-01T14:04:07+08:00，commit=31e54b4c62eef04889afec63369a9e6ee705b2b1
 - 行数：38063；账号数：38063；标签分布：{'0': 30024, '1': 8039}；人群分布：{'native': 37763, 'self_injected': 300}
 - 拟合人群：clean_native；scaler：data/processed/features/scaler_yelpchi.json
 - 文本可用：0（评估时据此屏蔽文本方法）

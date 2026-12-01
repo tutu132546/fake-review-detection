@@ -1,6 +1,6 @@
 # 特征表 QA：fraudsquad_qwen2
 
-- 数据版本：feature_version=1.0.0，built_at=2026-11-03T19:02:14+08:00，commit=3c82a2bda77290e3647e27eaf31e67c0143b3253
+- 数据版本：feature_version=1.0.0，built_at=2026-12-01T14:08:41+08:00，commit=31e54b4c62eef04889afec63369a9e6ee705b2b1
 - 行数：8092；账号数：8092；标签分布：{'0': 6842, '1': 1250}；人群分布：{'native': 6842, 'hijacked_llm': 1250}
 - 拟合人群：all_accounts；scaler：data/processed/features/scaler_fraudsquad_qwen2.json
 - 文本可用：1（评估时据此屏蔽文本方法）

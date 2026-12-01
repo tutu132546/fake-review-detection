@@ -1,8 +1,8 @@
 {
   "feature_version": "1.0.0",
   "dataset_id": "fraudsquad_qwen2",
-  "built_at": "2026-11-03T19:02:14+08:00",
-  "git_commit": "3c82a2bda77290e3647e27eaf31e67c0143b3253",
+  "built_at": "2026-12-01T14:08:41+08:00",
+  "git_commit": "31e54b4c62eef04889afec63369a9e6ee705b2b1",
   "unified_manifest_sha256": "0d089346592857a74bb109f92ef60e3ea617febe6cbbd7979dc0041cf8e68ccd",
   "source_files": [
     {

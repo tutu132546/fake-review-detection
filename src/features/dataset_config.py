@@ -118,8 +118,9 @@ DATASETS = {s.dataset_id: s for s in [
     _spec('fraudsquad_qwen_dsr1', 'FraudSquad-Amazon-Qwen-DSR1', 'unified_reviews',
           UNIFIED_DIR / 'fraudsquad_qwen_dsr1.parquet', 1, 'all_accounts',
           require_label_source=True, new_account_cohort='hijacked_llm'),
-    _spec('yelpnyc', 'YelpNYC', 'missing', None, 1, 'all_accounts',
-          missing_reason='官方数据不可得（叶歆澜已确认缺失），不构造替代数据集'),
+    _spec('yelpnyc', 'YelpNYC', 'unified_reviews', UNIFIED_DIR / 'yelpnyc.parquet', 1,
+          'all_accounts', expected_fake_review_rate=0.102729,
+          fake_raw_values=('-1',), real_raw_values=('1',), source_dataset='yelpnyc'),
 ]}
 
 DATASET_IDS = list(DATASETS.keys())
