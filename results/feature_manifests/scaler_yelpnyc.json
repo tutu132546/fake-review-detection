@@ -1,0 +1,42 @@
+{
+  "feature_version": "1.0.0",
+  "fit_population": "all_accounts",
+  "n_fit": 160225,
+  "features": {
+    "n_reviews": {
+      "mean": 2.240923701045405,
+      "std": 4.132481491910539,
+      "degenerate": false
+    },
+    "active_days": {
+      "mean": 140.7293181463567,
+      "std": 361.9803812547324,
+      "degenerate": false
+    },
+    "daily_avg_reviews": {
+      "mean": 0.8206419740441903,
+      "std": 0.5906909181657202,
+      "degenerate": false
+    },
+    "max_daily_reviews": {
+      "mean": 1.2124075518801685,
+      "std": 0.6478238881531017,
+      "degenerate": false
+    },
+    "burstiness": {
+      "mean": 1.0469937396392621,
+      "std": 0.5010478119083082,
+      "degenerate": false
+    },
+    "rating_deviation": {
+      "mean": 0.0264742250314779,
+      "std": 1.0476050834762942,
+      "degenerate": false
+    },
+    "extreme_ratio": {
+      "mean": 0.5225287734580611,
+      "std": 0.45081119009878684,
+      "degenerate": false
+    }
+  }
+}
