@@ -273,6 +273,12 @@ def build_injected() -> Tuple[pd.DataFrame, List[dict], str]:
     combined["review_id"] = [f"yelpchi_injected-{i:09d}" for i in range(len(combined))]
     combined["global_user_id"] = combined["dataset"] + ":" + combined["user_id"]
     combined = coerce_dtypes(combined)
+    # A8：行数守卫（70,186 ±2%）——v2 日志为唯一真源，重跑 step3 后应命中
+    expected_total = 70186
+    if abs(len(combined) - expected_total) / expected_total > 0.02:
+        raise ValueError(
+            f"yelpchi_injected 行数 {len(combined)} 偏离期望 {expected_total} 超过 ±2%"
+            f"（注入事件 {len(injected)} 条），先检查 injection_log_v2.json 与评论底表是否同版")
     note = (
         f"由 {log_path.name} 的 {len(log)} 个账号、{len(injected)} 条注入事件展开；"
         "注入评论无文本（step3 未生成文本），text_available=0"
