@@ -192,33 +192,53 @@ python -m unittest discover -s tests -p "test_detection_diagnostics.py"
 
 PR #5 的 [审查补充报告](results/c_cohort_uncertainty.md) 提供 Lift@50、固定分数下的 AUC bootstrap 区间、配对模型差值及标签/Top-50 并列画像。全部单元测试可用 `python -m unittest discover -s tests -v` 运行，不需要真实数据；完整实验仍需取得交接特征表。
 
-## D：用户-商品二部图与社区发现（图算法）
+## D：多数据集图算法与纯文本基线
 
-本模块通过构建用户-商品二部图并投影为用户关系网，使用 Louvain 算法进行社区发现（团伙检测），输出账号图可疑分数与团伙网络可视化图。
+本模块实现了基于 Louvain 的图算法（构建用户-商品二部图并投影为社区）以及纯文本 TF-IDF 基线，并在多个公开数据集上完成了标准化评估输出。同时，针对图算法在单数据集上的表现进行了深度的可视化与敏感性分析。
 
 ### 运行说明
 
 ```bash
-# 1. 运行二部图构建与社区发现，生成全量账号分数表
+# 1. 运行多数据集图算法（生成 5 个数据集的图分数表）
+python src/models/graph_multi_dataset.py
+
+# 2. 运行 TF-IDF 文本基线（生成标准预测格式到 results/final_submission/）
+python src/models/text_tfidf_baseline.py
+
+# 3. 将图算法分数转换为统一的提交格式
+python src/models/format_graph_output.py
+
+# 4. 使用统一评估脚本计算最终指标（需先运行 src/eval/splits.py）
+python src/eval/evaluate.py --scores results/final_submission/text_baselines.csv --agg max --out results/eval_text
+
+# 5. 单数据集深度分析（网络可视化与敏感性分析）
 python src/models/graph_community_detection.py
-
-# 2. 运行可视化脚本（同时输出 Top30 核心网络和随机对照组网络）
 python src/viz/plot_group_network.py
-
-# 3. 运行阈值敏感性分析（生成 results/sensitivity_analysis.md）
 python src/models/sensitivity_analysis.py
-
-# 4. 运行 AUC 验证脚本（输出与真实标签的对比结果）
-python src/models/evaluate_auc.py
 ```
 
 ### 交付产物
-- `data/processed/graph_scores.csv`：包含所有账号的图可疑分数，供后续融合评估。
-  - `user_id`：账号唯一标识。
-  - `group_id`：所属团伙编号。
-  - `graph_score`：图可疑分（计算方式为：节点在团伙内的度数 / 团伙总人数，并进行全局 0~1 归一化）。实测核对发现，最高分（1.0）确实出现在人数较多且极度抱团的大团伙核心（如 392 人团伙中的核心节点），边缘节点分数极低，单人团伙为 0。
-- `results/graph_group_network_top30.png`：高可疑候选团伙（核心与Top30邻居）网络结构图。
-- `results/graph_group_network_random.png`：同规模随机抽取节点网络图（作为对照组）。
+
+**1. 统一评估格式的预测文件与报告（供 E 组统一评估）**
+- `results/final_submission/graph_baselines.csv`：多数据集图算法（无监督）的标准预测文件。
+- `results/final_submission/text_baselines.csv`：多数据集 TF-IDF 基线（有监督）的标准预测文件。
+- `results/eval_text.csv` 与 `results/eval_text.md`：基于统一测试集评估得到的最终指标（AUC、AP、P@K）。
+- 预测表均包含 `dataset`、`method`、`account_id`、`score`、`needs_labels` 及 `split_digest` 列。
+
+**2. 单数据集图算法深度分析产物**
+- `data/processed/graph_scores.csv`：单数据集全量账号图可疑分数。计算方式为：节点在团伙内的度数 / 团伙总人数，并进行全局 0~1 归一化。实测最高分（1.0）出现在人数较多且极度抱团的大团伙核心。
+- `results/graph_group_network_top30.png`：高可疑候选团伙（核心与 Top30 邻居）网络结构图。
+- `results/graph_group_network_random.png`：同规模随机抽取节点网络图（对照组）。
 - `results/sensitivity_analysis.md`：图算法阈值敏感性分析结果表。
 
-**关于阈值 500 的说明**：根据敏感性分析结果，阈值设为 500 时，最大连通子图人数（2841人）占有边账号总数（约2880人）的约99%，即约 99% 的有边账号连成了一整块。因此，阈值 500 下的“团伙”实际上是 Louvain 算法对这块巨大连通网进行切割的结果，非自然形成的独立团伙。详见 `results/sensitivity_analysis.md`。
+### 核心实验发现与局限性
+
+**1. 大模型水军与人类水军的文本特征差异显著**
+- 在 **FraudSquad** 数据集上（大模型生成假评论），纯文本 TF-IDF 模型展现出了极强的识别能力，三个模型版本的 AUC 分别高达 **0.9999 / 0.9999 / 1.0000**。这表明大模型生成的评论在词频分布上依然留有较强的统计学“机器味”。
+- 在 **YelpNYC** 和 **YelpZip** 上（人类真实水军），纯文本 AUC 仅为 **0.6308** 和 **0.6462**。这证明人类水军的伪装更具隐蔽性，单一文本特征存在明显的局限性，从而反向印证了本课题进行“多信号融合（图、文本、行为）”的必要性。
+
+**2. 图算法活跃度混淆与阈值说明**
+根据敏感性分析，图算法阈值设为 500 时，最大连通子图人数（2841人）占有边账号总数（约2880人）的约 99%。因此，此阈值下的“团伙”实际上是 Louvain 算法对巨大连通网进行切割的结果，非自然独立团伙。同时，图分数容易受“活跃度混淆”影响，大团伙核心往往是高频评论的正常用户。
+
+**3. 关于 FraudSquad 原方法复现的说明**
+在本次实验中，我们尝试在本地复现 FraudSquad 的原始源码。尽管已成功配置 Python 3.10 环境并下载预训练权重，但由于官方代码对特定底层 C++ 算子（如 `DGL/Torchdata`）依赖极高，在 Windows 环境下出现不可调和的版本冲突（`ModuleNotFoundError` 等）。为保证整体进度，本报告在第 5.2 节中采用原论文报告的指标作为对比基线，并明确标注。

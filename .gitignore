@@ -7,6 +7,8 @@ results/*
 !results/*.png
 !results/*.csv
 !results/*.md
+!results/final_submission/
+!results/final_submission/*.csv
 !results/feature_manifests/
 !results/feature_manifests/*.json
 
