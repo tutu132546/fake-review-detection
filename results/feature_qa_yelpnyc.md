@@ -1,6 +1,6 @@
 # 特征表 QA：yelpnyc
 
-- 数据版本：feature_version=1.0.0，built_at=2026-12-01T14:11:30+08:00，commit=31e54b4c62eef04889afec63369a9e6ee705b2b1
+- 数据版本：feature_version=1.0.0，built_at=2026-12-02T15:53:30+08:00，commit=02119e40f07f035d58ef53819291624959704a94
 - 行数：160225；账号数：160225；标签分布：{'0': 131729, '1': 28496}；人群分布：{'native': 160225}
 - 拟合人群：all_accounts；scaler：data/processed/features/scaler_yelpnyc.json
 - 文本可用：1（评估时据此屏蔽文本方法）

@@ -102,8 +102,13 @@ def _spec(dataset_id: str, display_name: str, mode: str, input_path: Optional[Pa
 
 
 DATASETS = {s.dataset_id: s for s in [
-    # YelpChi 自注入实验：直接消费账号级 augmented 表（方案 11.5 兜底路径），不依赖 review 级数据
-    _spec('yelpchi', 'YelpChi（metadata 版，含 300 自注入）', 'account_base',
+    # 主表口径：YelpChi 原生版，直接消费统一数据层（38,063 账号 / 7,739 正例，
+    # 与 results/eval_split_manifest.csv 一致）。标签来自平台过滤，不是本项目注入。
+    _spec('yelpchi', 'YelpChi', 'unified_reviews', UNIFIED_DIR / 'yelpchi.parquet', 0,
+          'all_accounts', expected_fake_review_rate=0.13234,
+          fake_raw_values=('1',), real_raw_values=('0',), source_dataset='yelpchi'),
+    # 仅实验 3 对照：含 300 个自注入账号（注入后改成"假"），不得进入主对比表。
+    _spec('yelpchi_injected', 'YelpChi（含 300 自注入，仅实验对照）', 'account_base',
           PROCESSED_DIR / 'augmented_accounts_v2.parquet', 0, 'clean_native',
           expected_rows=38063, source_dataset='yelpchi_injected'),
     _spec('yelpzip', 'YelpZip', 'unified_reviews', UNIFIED_DIR / 'yelpzip.parquet', 1,

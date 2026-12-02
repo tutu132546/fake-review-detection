@@ -1,7 +1,0 @@
-﻿dataset,accounts,fake_accounts,fake_rate,mean_n_reviews_fake,mean_n_reviews_real,auc_all,auc_test,auc_test_excl_injected,auc_test_ci_low,auc_test_ci_high,auc_effective,direction
-yelpchi,38063,8039,0.211202,1.8038,1.8547,0.4135,0.4136,0.3919,0.4043,0.4218,0.5864,fewer_reviews_for_fake
-yelpnyc,160225,28496,0.17785,1.3973,2.4234,0.3919,0.3913,0.3913,0.3873,0.396,0.6087,fewer_reviews_for_fake
-yelpzip,260239,62214,0.239065,1.4124,2.6289,0.386,0.3866,0.3866,0.3838,0.3904,0.6134,fewer_reviews_for_fake
-fraudsquad_llama3,8092,1250,0.154474,22.1256,9.0018,0.8062,0.8054,0.8054,0.7865,0.8228,0.8054,more_reviews_for_fake
-fraudsquad_qwen2,8092,1250,0.154474,22.1304,9.0018,0.8063,0.8053,0.8053,0.7863,0.8231,0.8053,more_reviews_for_fake
-fraudsquad_qwen_dsr1,8092,1250,0.154474,21.7952,9.0637,0.8106,0.824,0.824,0.8087,0.8438,0.824,more_reviews_for_fake
