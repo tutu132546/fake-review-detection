@@ -360,3 +360,26 @@ for batch in iter_reviews("yelpzip", batch_size=50_000):   # 60 万行级别流�
 
 配套校验：`python src/build_unified_data.py verify` 会比对 parquet 与 `manifest.json` 的
 sha256 与行数，防止"本地改过数据但没更新记录"。
+
+## 9. 训练/测试划分（`data/processed/splits/`）
+
+划分协议以 E 组的 `docs/evaluation_protocol.md` 为准（PR #13），代码是
+`src/eval/splits.py`。要点：
+
+1. **按账号分组**：同一账号的全部评论只进一个集合，防止同号跨集造成身份泄漏。
+2. **按账号标签分层**：每类账号各取 30% 为测试集、70% 为训练集；账号归属由
+   `sha256("v1:42:" + account_id)` 排序决定，与行序、机器、库版本无关。
+3. **划分唯一**：所有方法复用同一份 `split` 列；训练集拟合与调参，测试集只报一次。
+4. **摘要核对**：`results/eval_split_manifest.csv` 登记每张表的规模与 digest，
+   `src/eval/evaluate.py` 在计算指标前自动比对，防止用了另一版划分。
+
+YelpNYC 与 YelpZip 已由数据组生成并登记（2026-12-01），规模与摘要见
+[`results/data_status.md`](results/data_status.md) §1.2。生成命令：
+
+```bash
+python src/eval/splits.py --dataset yelpnyc yelpzip
+python src/eval/splits.py --check
+```
+
+测试集是"未见过的账号"，因此评论级指标不能与按评论随机划分的文献数字直接横比；
+评论占比也会因水军发评更多而略偏离 70/30（YelpZip 测试集 29.72%），偏移已在数据状态表列出。

@@ -37,7 +37,7 @@ fake-review-detection/
 
 ## 数据集
 
-公开数据 3 个来源 / 5 张论文口径表，加一份自建注入集，全部整理成同一套评论级格式
+公开数据 3 个来源 / 6 张论文口径表，加一份自建注入集，全部整理成同一套评论级格式
 （`user / item / rating / date / label / text`）。
 
 | 数据集 | 规模 | 文本 | 标签来源 | 状态 |
@@ -60,6 +60,13 @@ fake-review-detection/
 - 字段定义与账号级表：**[data_dictionary.md 第十一节](data_dictionary.md)**
 - 实测质量与使用陷阱：**[results/data_quality_report.md](results/data_quality_report.md)**
 - 数据现状一页纸、给下游的交接：**[results/data_status.md](results/data_status.md)**
+- 论文第 3 章（数据集与预处理）草稿：**[paper/ch3_datasets_and_preprocessing.md](paper/ch3_datasets_and_preprocessing.md)**
+
+**评估用的划分**：按账号分组、按标签分层，每类账号各取 30% 为测试集，其余为训练集；
+账号归属由 `sha256("v1:42:" + account_id)` 排序决定，与机器和库版本无关。YelpNYC 与 YelpZip
+的划分已由数据组生成并登记（摘要见 `results/data_status.md` §1.2），完整协议与清单分别见
+`docs/evaluation_protocol.md` 与 `results/eval_split_manifest.csv`（E 组 PR #13）。测试集是
+"未见过的账号"，评论级指标不能与按评论随机划分的文献数字直接横比。
 
 各数据集的引用要求：
 
@@ -131,6 +138,9 @@ python src/build_unified_data.py all
 | `unified/all_reviews.parquet` | 上述 7 张表合并（137 万条），带 `dataset` 列区分来源 |
 | `accounts/<dataset>.parquet` | 账号级表（8 份），含 `account_label` 与 `label_basis` |
 | `unified/manifest.json` | 构建时间、原始文件 sha256、各集统计、官方规模对照、文本对齐与残缺行审计 |
+
+> train/test 划分由 E 组统一脚本 `src/eval/splits.py` 生成（写入 `data/processed/splits/`，
+> 按账号分组、按标签分层、30% 测试），清单为 `results/eval_split_manifest.csv`。
 
 下游读数据统一走 `src/data/load.py`：
 
