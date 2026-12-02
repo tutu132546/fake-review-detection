@@ -1,77 +1,73 @@
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_auc_score
-from sklearn.model_selection import train_test_split
 import os
 import sys
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from src.data.load import load_dataset
+from src.eval.splits import load_split, read_manifest
 
 def run_tfidf(ds_name):
     print(f"\n========== 正在跑 TF-IDF 基线: {ds_name} ==========")
-    if ds_name == 'yelpchi':
-        print("YelpChi 无文本，跳过。")
-        return
-        
+    
     try:
+        # 必须带上 date 和 review_id，否则 load_dataset 内部排序会报错
         df = load_dataset(ds_name, columns=['user_id', 'label', 'text', 'date', 'review_id'], with_text=True)
     except Exception as e:
         print(f"读取失败: {e}")
         return
         
-    # 提取账号级（去重，取每个用户的第一条评论），并去除空值
-    df = df.drop_duplicates(subset=['user_id'])
-    df = df.dropna(subset=['text', 'label'])
+    df['user_id'] = df['user_id'].astype(str)
+    df['text'] = df['text'].fillna('')
     
-    X = df['text']
-    y = df['label']
+    # 读取统一划分
+    try:
+        split = load_split(ds_name)
+    except Exception as e:
+        print(f"获取划分失败（请确认是否已运行 splits.py）: {e}")
+        return
+        
+    # 合并划分名单
+    df = df.merge(split[['account_id', 'split']], left_on='user_id', right_on='account_id')
     
-    if len(y.unique()) < 2:
-        print("标签只有一类，无法计算AUC，跳过。")
+    tr = df[df.split == 'train']
+    te = df[df.split == 'test']
+    
+    if len(tr) == 0 or len(te) == 0:
+        print("训练集或测试集为空，跳过。")
         return
 
-    # 70/30 划分
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.3, random_state=42, stratify=y
-    )
+    # 模型参数
+    vec = TfidfVectorizer(max_features=50000, ngram_range=(1, 2), min_df=2, sublinear_tf=True)
+    clf = LogisticRegression(max_iter=1000, class_weight='balanced')
     
-    # TF-IDF 向量化
-    vectorizer = TfidfVectorizer(max_features=5000)
-    X_train_vec = vectorizer.fit_transform(X_train)
-    X_test_vec = vectorizer.transform(X_test)
+    print(f"正在训练模型 (训练集大小: {len(tr)}, 测试集大小: {len(te)})...")
+    clf.fit(vec.fit_transform(tr.text), tr.label)
+    score = clf.predict_proba(vec.transform(te.text))[:, 1]
     
-    # 逻辑回归训练
-    clf = LogisticRegression(max_iter=1000)
-    clf.fit(X_train_vec, y_train)
+    # 获取摘要
+    digest = read_manifest().set_index('dataset').loc[ds_name, 'digest']
     
-    # 算 AUC
-    y_pred_proba = clf.predict_proba(X_test_vec)[:, 1]
-    auc = roc_auc_score(y_test, y_pred_proba)
-    print(f"✅ {ds_name} 纯文本 TF-IDF + LR 的测试集 AUC: {auc:.4f}")
-    
-    os.makedirs('results/final_submission', exist_ok=True)
-    
-    # 获取测试集的 user_id
-    test_user_ids = df.loc[X_test.index, 'user_id'].astype(str).values
-    
-    submission_df = pd.DataFrame({
-        'dataset': ds_name,
-        'method': 'TF-IDF_LR',
-        'account_id': test_user_ids,
-        'score': y_pred_proba,
-        'needs_labels': 1  # 有监督方法
+    out = pd.DataFrame({
+        'dataset': ds_name, 
+        'method': 'TF-IDF_LR', 
+        'account_id': te.user_id.values,
+        'score': score, 
+        'needs_labels': 1, 
+        'split_digest': digest
     })
     
+    # 保存结果
+    os.makedirs('results/final_submission', exist_ok=True)
     file_path = 'results/final_submission/text_baselines.csv'
-    # 判断文件是否存在，决定是追加还是新建
     file_mode = 'a' if os.path.exists(file_path) else 'w'
     header = (file_mode == 'w')
     
-    submission_df.to_csv(file_path, mode=file_mode, header=header, index=False)
-    print(f"✅ {ds_name} 格式化预测已追加至: {file_path}")
+    out.to_csv(file_path, mode=file_mode, header=header, index=False)
+    print(f"✅ {ds_name} 跑完，追加至: {file_path}")
 
 if __name__ == "__main__":
-    for ds in ['yelpzip', 'fraudsquad_llama3', 'fraudsquad_qwen2', 'fraudsquad_qwen_dsr1']: 
+    # 加上 YelpNYC
+    for ds in ['yelpnyc', 'yelpzip', 'fraudsquad_llama3', 'fraudsquad_qwen2', 'fraudsquad_qwen_dsr1']: 
         run_tfidf(ds)

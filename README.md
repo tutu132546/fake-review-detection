@@ -199,7 +199,10 @@ python src/models/text_tfidf_baseline.py
 # 3. 将图算法分数转换为统一的提交格式
 python src/models/format_graph_output.py
 
-# 4. 单数据集深度分析（网络可视化与敏感性分析）
+# 4. 使用统一评估脚本计算最终指标（需先运行 src/eval/splits.py）
+python src/eval/evaluate.py --scores results/final_submission/text_baselines.csv --agg max --out results/eval_text
+
+# 5. 单数据集深度分析（网络可视化与敏感性分析）
 python src/models/graph_community_detection.py
 python src/viz/plot_group_network.py
 python src/models/sensitivity_analysis.py
@@ -207,19 +210,26 @@ python src/models/sensitivity_analysis.py
 
 ### 交付产物
 
-**1. 统一评估格式的预测文件（供 E 组统一评估）**
+**1. 统一评估格式的预测文件与报告（供 E 组统一评估）**
 - `results/final_submission/graph_baselines.csv`：多数据集图算法（无监督）的标准预测文件。
 - `results/final_submission/text_baselines.csv`：多数据集 TF-IDF 基线（有监督）的标准预测文件。
-- 上述两表均包含 `dataset, method, account_id, score, needs_labels` 列，可直接接入统一评估脚本。
+- `results/eval_text.csv` 与 `results/eval_text.md`：基于统一测试集评估得到的最终指标（AUC、AP、P@K）。
+- 预测表均包含 `dataset`、`method`、`account_id`、`score`、`needs_labels` 及 `split_digest` 列。
 
 **2. 单数据集图算法深度分析产物**
 - `data/processed/graph_scores.csv`：单数据集全量账号图可疑分数。计算方式为：节点在团伙内的度数 / 团伙总人数，并进行全局 0~1 归一化。实测最高分（1.0）出现在人数较多且极度抱团的大团伙核心。
-- `results/graph_group_network_top30.png`：高可疑候选团伙（核心与Top30邻居）网络结构图。
+- `results/graph_group_network_top30.png`：高可疑候选团伙（核心与 Top30 邻居）网络结构图。
 - `results/graph_group_network_random.png`：同规模随机抽取节点网络图（对照组）。
 - `results/sensitivity_analysis.md`：图算法阈值敏感性分析结果表。
 
-### 算法说明与局限性
+### 核心实验发现与局限性
 
-**关于阈值 500 的说明**：根据敏感性分析结果，阈值设为 500 时，最大连通子图人数（2841人）占有边账号总数（约2880人）的约99%，即约 99% 的有边账号连成了一整块。因此，阈值 500 下的“团伙”实际上是 Louvain 算法对这块巨大连通网进行切割的结果，非自然形成的独立团伙。
+**1. 大模型水军与人类水军的文本特征差异显著**
+- 在 **FraudSquad** 数据集上（大模型生成假评论），纯文本 TF-IDF 模型展现出了极强的识别能力，三个模型版本的 AUC 分别高达 **0.9999 / 0.9999 / 1.0000**。这表明大模型生成的评论在词频分布上依然留有较强的统计学“机器味”。
+- 在 **YelpNYC** 和 **YelpZip** 上（人类真实水军），纯文本 AUC 仅为 **0.6308** 和 **0.6462**。这证明人类水军的伪装更具隐蔽性，单一文本特征存在明显的局限性，从而反向印证了本课题进行“多信号融合（图、文本、行为）”的必要性。
 
-**关于 FraudSquad 原方法复现的说明**：在本次实验中，我们尝试在本地复现 FraudSquad 的原始源码。尽管已成功配置 Python 3.10 环境并下载预训练权重，但由于官方代码对特定底层 C++ 算子（如 DGL/Torchdata）依赖极高，在 Windows 环境下出现不可调和的版本冲突（`ModuleNotFoundError` 等）。为保证整体进度，本报告在第 5.2 节中采用原论文报告的指标作为对比基线，并明确标注。
+**2. 图算法活跃度混淆与阈值说明**
+根据敏感性分析，图算法阈值设为 500 时，最大连通子图人数（2841人）占有边账号总数（约2880人）的约 99%。因此，此阈值下的“团伙”实际上是 Louvain 算法对巨大连通网进行切割的结果，非自然独立团伙。同时，图分数容易受“活跃度混淆”影响，大团伙核心往往是高频评论的正常用户。
+
+**3. 关于 FraudSquad 原方法复现的说明**
+在本次实验中，我们尝试在本地复现 FraudSquad 的原始源码。尽管已成功配置 Python 3.10 环境并下载预训练权重，但由于官方代码对特定底层 C++ 算子（如 `DGL/Torchdata`）依赖极高，在 Windows 环境下出现不可调和的版本冲突（`ModuleNotFoundError` 等）。为保证整体进度，本报告在第 5.2 节中采用原论文报告的指标作为对比基线，并明确标注。
