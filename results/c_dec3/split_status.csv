@@ -1,0 +1,2 @@
+dataset,split_version,seed,test_fraction,n_accounts,n_positive,n_train,n_test,n_test_positive,digest,status,expected_accounts,expected_digest
+yelpchi,v1,42,0.3,38063,7739,26644,11419,2322,0d57503ce3dac5dee98a7f1a44fd004af573329b0cac81b019dbc314b71a9bba,verified,38063,0d57503ce3dac5dee98a7f1a44fd004af573329b0cac81b019dbc314b71a9bba

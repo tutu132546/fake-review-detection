@@ -1,0 +1,10 @@
+{
+  "source_main": "4ea35443c5fa414d714102fd17b9d0f6167e9aa0",
+  "c_source": "73549e59101ee7d1b059aa2770f1b62d13c718a8",
+  "source_method": "Fixed main archive plus unchanged C multidata scripts; git fetch failed; not a git merge verification",
+  "raw_sha256": "c674adf244460b48faab2ea9bd6c0ffcdaecb2332b9f6638043cc84c17852c1a",
+  "feature_sha256": "4784e43b4bc64e1bdc42210b75bfe8d683a612dfafe98fcc9ae749eb13e9124b",
+  "score_csv_sha256": "f5570761de1e313d12aad93c2573601ff70a84c0a780945444351b91bfb8e212",
+  "score_gzip_sha256": "5202156680a2fbfe8e18c15289eb82dfbf75bf93ecb24329cdd5c8ea44029935",
+  "prior_five_tables": "results/c_dec1/team_evaluation.csv unchanged; feature hashes checked against main manifests"
+}
