@@ -114,6 +114,53 @@ YelpNYC 同样没有官方摘要（作者只给 Dropbox 发布包），但它的
 - **使用条款**：仅限学术研究；评论内容版权属 Yelp 及原作者，不得再分发或商用；
   论文中必须引用上述两篇文献。
 
+#### 2.1.1 组内获取方式与校验（2026-12-03 补）
+
+`metadata.txt` 没有公开直链（官方页只收邮件申请），也不能放进仓库（见上面的使用条款），
+所以下载清单 `src/data/sources.py` 里 YelpChi 一项是空的。组内统一做法：
+
+1. **向 E 组（刘庭佳）索取**原始文件 `metadata.txt`，经组内渠道（如微信）传递，不上传到任何公开位置；收到后以下面的 sha256 为准，与传输渠道无关。
+   只传这一个原始文件，**不传任何中间产物**（parquet、账号表、特征表都由各人按下面步骤自己生成）。
+2. 放到 `data/raw/yelpchi/metadata.txt`（`data/raw/metadata.txt` 也能被识别，二选一即可）。
+3. **先校验再用**，三项都要对上：
+
+   | 项目 | 应为 |
+   |---|---|
+   | 文件大小 | 1,776,502 字节 |
+   | sha256 | `c674adf244460b48faab2ea9bd6c0ffcdaecb2332b9f6638043cc84c17852c1a` |
+   | 行数 | 67,395（无表头，首行为 `201 0 5.0 1 2011-06-08`） |
+
+   ```bash
+   # Git Bash / Linux / macOS
+   sha256sum data/raw/yelpchi/metadata.txt
+   wc -l data/raw/yelpchi/metadata.txt
+   ```
+   ```powershell
+   # Windows PowerShell
+   Get-FileHash data/raw/yelpchi/metadata.txt -Algorithm SHA256
+   (Get-Item data/raw/yelpchi/metadata.txt).Length
+   ```
+
+4. 按 main 从原始文件生成全部下游输入：
+
+   ```bash
+   python src/build_unified_data.py build      # 应输出：yelpchi 完成：67395 行，假评论占比 13.23%
+   python src/build_unified_data.py accounts
+   python src/eval/splits.py --dataset yelpchi # 应输出：38063 个账号，测试集 11419（正例 2322）
+   python src/eval/splits.py --check --dataset yelpchi   # 应输出：[一致] yelpchi
+   python src/features/build_feature_table.py --dataset yelpchi
+   sha256sum data/processed/features/feature_table_yelpchi.csv
+   ```
+
+5. 最后一步的 sha256 应为 `4784e43b4bc64e1bdc42210b75bfe8d683a612dfafe98fcc9ae749eb13e9124b`，
+   与仓库里 `results/feature_manifests/feature_table_yelpchi.json` 的 `table.sha256` 相同，
+   说明你生成的特征表和 B 组登记的是同一份（38,063 行 × 22 列，正例 7,739）。
+
+**复核记录**：2026-12-03 在 main（`4ea3544`）的干净副本上，只放入上述 `metadata.txt`，按第 4 步从头跑了一遍：
+特征表 sha256 与 B 组登记值逐字节一致，划分与 `results/eval_split_manifest.csv` 一致。
+中间产物 `yelpchi.parquet` 的 sha256 会随 pandas/pyarrow 版本变化，**不作为校验依据**；
+以原始文件和最终特征表两端的 sha256 为准。
+
 ### 2.2 YelpNYC（已取得，带完整文本）
 
 - **官方出处**：<https://shebuti.com/yelpnyc-dataset/>
