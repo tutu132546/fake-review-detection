@@ -7,8 +7,10 @@
 2. **`clean_accounts.parquet`**: 账号级干净底表。由 `step1` 生成，包含真实标签与所有行为特征。
 3. **`yelpchi_1000_accounts.csv`**: 账号级基准样本（1000 条）。由 `step2` 生成，供基线训练。
 4. **`augmented_accounts_v2.parquet`**: 注入水军后的全量底表。由 `step3` 生成。
-5. **`injection_log_v2.json`**: 水军注入 Ground Truth 明细。由 `step3` 生成。
-6. **`scaler_params.json`**: 全量特征的 Z-score 缩放参数。由 `step1` 生成。
+5. **`injection_log_v2.json`**: 水军注入 Ground Truth 明细（含 `policy` / `events_added` / `physical_checks` / `feature_delta_sigma`）。由 `step3` 生成，是注入事件的**唯一真源**（`injection_log_v3.json` 仅作历史归档，代码不再引用）。
+6. **`scaler_params.json`**: YelpChi 全量特征的 Z-score 缩放参数（clean 底表统计）。由 `step1` 生成；多数据集分别见 `features/scaler_<dataset_id>.json`。
+7. **`features/feature_table_yelpchi.csv`**: 建模用账号级特征表（38,063 行 × 22 列）。由 `src/features/build_feature_table.py --dataset yelpchi` 生成；`data/processed/feature_table.csv` 为兼容旧下游的共享副本。
+8. **`results/feature_manifests/feature_table_yelpchi.json`**: sidecar manifest（数据文件 sha256、commit、标签分布、缺失率、自检结果）。由同一条命令生成。
 
 ## 二、 字段说明 (以 `clean_accounts.parquet` 为准)
 ### 1. 基础字段
@@ -26,9 +28,26 @@
 *   `extreme_ratio`: 极端评分比例（1星或5星比例），范围在 [0, 1] 之间。
 *   `[特征名]_z`: 上述特征对应的全局 Z-score 标准化值。
 
-## 三、 水军注入实验说明 (事件层行为模拟，v3.0 / 2026-10-24)
+### 3. 多数据集字段可用性矩阵（骨架，B5）
 
-*   **注入对象**：`clean_accounts.parquet` 中 `n_reviews >= 5` 的正常账号，`random_state=42` 抽 300 个（与原版同一批账号，便于和历史结果对照），每号新增 5~14 条评论。
+| 数据集 | user_id | item_id | rating | date | text | label | 缺失率 |
+|---|---|---|---|---|---|---|---|
+| YelpChi（account_base） | 可用 | 可用（聚合前） | 可用 | 可用 | **不适用**（`text_available=0`，metadata 无正文） | 可用（评论级 -1/1 → 账号级 0/1） | 见 manifest |
+| YelpZip（unified） | 可用 | 可用 | 可用 | 可用 | 可用 | 可用（`fake_raw_values=(-1)`） | burstiness 82.21% / review_rating 0.00% |
+| FraudSquad-Llama3 | 可用 | 可用 | 可用 | 可用 | 可用 | 可用（需 `label_source`） | burstiness 2.14% / review_rating 0.00% |
+| FraudSquad-Qwen2 | 可用 | 可用 | 可用 | 可用 | 可用 | 可用（需 `label_source`） | burstiness 2.14% / review_rating 0.00% |
+| FraudSquad-Qwen-DSR1 | 可用 | 可用 | 可用 | 可用 | 可用 | 可用（需 `label_source`） | burstiness 2.20% / review_rating 0.00% |
+| YelpNYC | 不适用 | 不适用 | 不适用 | 不适用 | 可用 | 不适用 | MISSING（官方数据不可得） |
+
+- 缺失率均取自 2026-11-03 构建输出的 `results/feature_manifests/feature_table_<id>.json`（`missing_rates`），不再有 `TBD`；**禁止手填估算值**。
+- 账号规模：YelpZip 260,239（native 260,239）；FraudSquad×3 各 8,092（native 6,842 / hijacked_llm 1,250）。
+- `text` 列指评论文本正文；`text_available=0` 的数据集必须屏蔽文本/图文本方法。
+- 标签方向：YelpZip 已声明 `fake=-1 / real=1`；FraudSquad×3 未声明，manifest 标 `label_direction_unverified`，需上游确认原始 `label` 语义后才能启用方向校验。
+
+
+## 三、 水军注入实验说明 (事件层行为模拟，2026-11-03 重跑 v2)
+
+*   **注入对象**：`clean_accounts.parquet` 中 `n_reviews >= 5` 的正常账号，`random_state=42` 抽 300 个（与原版同一批账号，便于和历史结果对照），每号新增 5~14 条评论，300 号合计 **2,791 条**（A/B/C = 915 / 967 / 909）。
 *   **注入原理（已从"改特征值"改为"造事件"）**：为每个账号生成 (日期, 评分, 商品) 三元组追加进真实流水，再用与 `step1` **逐位相同**的公式重算全部 7 个特征。因此"单日发评 > 总评论数""日均 != 总数/活跃天数"这类矛盾由构造消除，不再靠手工同步。
     *   **时间**：三条模板都只落在账号原活跃区间 `[首条, 末条]` 内，`active_days` 严格不变（避免"沉寂多年后突然复活"的痕迹）。
         *   `A_Time_Burst`：全部压在最末活跃日 → 单日爆发，`max_daily` 与 `burstiness` 显著上升；
@@ -52,16 +71,21 @@
 # 五、特征交接说明（B 成员交付，面向建模）
 
 ## 1. 交接文件
-`feature_table.csv`（38,063 行 × 18 列），生成命令：`python src/features/build_feature_table.py`（脚本仅写入 `data/processed/`；项目根目录的共享副本由队伍同步时手动复制，不进 git）。
-该脚本是特征口径的**唯一出口**：burstiness 填充、缺失标记、`_z` 统一重算都在此完成，下游（LOF / iForest / DCFO）一律以本表为准。
+`data/processed/features/feature_table_yelpchi.csv`（38,063 行 × 22 列），生成命令：
+`python src/features/build_feature_table.py --dataset yelpchi`（或 `python -m src.features.build_feature_table --dataset yelpchi`）。
+同一条命令同时产出 `features/scaler_yelpchi.json`、`results/feature_manifests/feature_table_yelpchi.json` 与 `results/feature_qa_yelpchi.md`；`data/processed/feature_table.csv` 为兼容旧下游的共享副本。
+多数据集：`python src/features/build_all.py`（YelpZip / FraudSquad×3 缺数据时写 `blocked_by_data`，YelpNYC 写 `MISSING` 占位，均不造假表）。
+该脚本是特征口径的**唯一出口**：burstiness 填充、缺失标记、每数据集独立 `_z` 重算、标签守卫（label 必须 ∈{0,1}）都在此完成，下游（LOF / iForest / DCFO）一律以本表为准。
 
 ## 2. 列结构与使用纪律
 | 列组 | 列 | 用途 |
 |---|---|---|
-| 标识/评估列 | `user_id`, `account_is_fake`, `is_injected` | 仅用于评估与实验分组，**严禁进入无监督模型输入** |
+| 标识/评估列 | `dataset`, `global_user_id`, `user_id`, `account_is_fake`, `cohort`, `is_injected`, `text_available` | 仅用于评估与实验分组，**严禁进入无监督模型输入** |
 | raw 特征列（7） | 7 个原始量纲特征 | 供 DCFO 反事实解释回译为原始单位（如"单日发评降到 3 条以下"） |
 | `_z` 列（7） | 7 个标准化特征 | **无监督模型输入** |
 | 缺失标记列 | `burstiness_missing` | 86.5% 账号的 burstiness 为中位数填充值，此标记区分"真实值/填充值"，**进入模型输入** |
+
+`global_user_id = <dataset_id>:<user_id>`，用于 5 张表合并时消歧；`cohort` 取值 `native` / `self_injected`（YelpChi 自注入）/ `hijacked_llm`（FraudSquad）；`text_available` 为 0 时该数据集必须屏蔽文本方法。
 
 **约定：C 的模型输入 = 7 个 `_z` 列 + `burstiness_missing`，共 8 列**（`burstiness_missing` 属于模型输入，不属评估列，与上表一致）。
 
@@ -69,23 +93,24 @@
 | 特征 | 公式 | 单位/范围 | 暴露逻辑 |
 |---|---|---|---|
 | n_reviews | 评论总数 | 条 | 刷评直接推高总量 |
-| active_days | 首末评论间隔天数 +1 | 天 | 突击型账号活跃期短 |
+| active_days | 首末评论的自然日跨度 +1（统一层先按日归一再相减，保证与 `max_daily` 的按日计数同口径） | 天 | 突击型账号活跃期短 |
 | daily_avg_reviews | n_reviews / active_days | 条/天 | 突击刷评推高日均 |
 | max_daily_reviews | 单日最大发评数 | 条 | 定时任务式刷评单日爆发 |
-| burstiness | 相邻评论间隔的变异系数 (std/mean) | 无量纲，≥0 | 集中爆发会在间隔序列混入大量近 0 间隔，波动增大，取值应**偏高**；评论数<3 或全部同日发出时无法定义（NaN）。注：当前 step3 实现为降低，方向待修（见 §9 注） |
+| burstiness | 相邻评论间隔的变异系数 (std/mean) | 无量纲，≥0 | 集中爆发会在间隔序列混入大量近 0 间隔，波动增大，取值应**偏高**；评论数<3 或全部同日发出时无法定义（NaN）。有 review 级时间戳时按合并时间序列重算；缺数据时该列方向待验（见 §9 注） |
 | rating_deviation | mean(评分 − 商家均分) | 星，[-4,4] | 集中打极端分，偏离商家均分 |
 | extreme_ratio | (1星或5星评论数) / 总数 | [0,1] | 刷评多为极端评分 |
 
 ## 4. 标准化口径
-`_z = (x − mean) / std`，参数统一来自 `scaler_params.json`（clean 全量底表统计，NaN 不参与统计）。
-链路：step1 生成参数 → step3 按同参数重算注入行 → 本脚本对全表再统一重算一遍，全程唯一口径。
+`_z = (x − mean) / std`，**每个数据集单独 fit**（`features/scaler_<dataset_id>.json`），禁止跨数据集联合 fit；`std < 1e-12` 时置 1.0。
+YelpChi 的拟合人群是注入前 `clean_accounts.parquet` 全体账号（含原生真假、不按标签筛），故与旧 `scaler_params.json` 逐项一致（实测 7/7 无差异，已算）；其他数据集用该份全部账号。注入行/被接管行的 `_z` 用同一组参数换算，不参与 fit。
 **已声明局限**（声明而非修复）：`rating_deviation` 的商家均分在含假评的全量评论上计算，存在轻微混叠；无监督场景可接受，汇报时如实说明。
 
 ## 5. burstiness 缺失处理
-NaN 共 32,918/38,063（86.5%）：其中 32,666 个为评论数 < 3（数据不足），3,252 个为评论数 ≥ 3 但全部评论同日发出（间隔均值为 0）。
+NaN 共 32,918/38,063（86.5%）：其中 32,666 个为评论数 < 3（数据不足），252 个为评论数 ≥ 3 但全部评论同日发出（间隔均值为 0）。
+（口径修正：此前误记为 3,252；按 step1 实现 `(max-min).days+1`，同日账号 active_days=1、n≥3，NaN 可完全由"间隔均值为 0"解释，实测 252，已算。）
 策略：以 **clean 底表观测值中位数 0.9436** 填充（与 scaler 参数同源、不受注入分布污染），并保留 `burstiness_missing` 标记列。
 建议 C 做敏感性分析：带/不带 `burstiness_missing` 各跑一遍，AUC 差异 < 1pct 即认为填充无副作用。
-注入行仅 2/300 为 NaN（注入池要求 n_reviews ≥ 5），该特征对注入组信息量充足。
+注入行仅 2/300 为 NaN（注入池要求 n_reviews ≥ 5；按合并时间序列重算后 NaN 数量不变，原本不可定义者保持 NaN）。
 
 ## 6. 组间比较陷阱（重要）
 注入组 `active_days_z` 组均值偏高（+2.24）是**选池偏差**（注入池只选 n_reviews ≥ 5 的正常号），不是注入效应——active_days 严格未动（dz=0）。
@@ -126,8 +151,8 @@ NaN 共 32,918/38,063（86.5%）：其中 32,666 个为评论数 < 3（数据不
 | active_days_z | 0.415 | 0.396 |
 | daily_avg_reviews_z | 0.579 | 0.593 |
 | max_daily_reviews_z | 0.489 | 0.473 |
-| burstiness_z | 0.494 | 0.504 |
-| rating_deviation_z | 0.506 | 0.499 |
+| burstiness_z | 0.516 | 0.504 |
+| rating_deviation_z | 0.503 | 0.499 |
 | extreme_ratio_z | 0.573 | 0.571 |
 | burstiness_missing | 0.546 | 0.564 |
 
@@ -139,13 +164,13 @@ NaN 共 32,918/38,063（86.5%）：其中 32,666 个为评论数 < 3（数据不
 | `results/feature_eda_group_box.png` | 原生正常 / 原生水军 / 注入水军 三组 7 特征 `_z` 箱线图（burstiness 按未填充值绘制，NaN 不参与；箱体隐藏离群点） |
 | `results/feature_eda_template_dz.png` | 注入前后配对 dz 的模板级均值对比（A/B/C 三色柱状图），消除选池偏差 |
 
-v3.0 实测（2026-10-24）：9 项 PASS + 3 项由硬判据降级为观测项（原因见下）。
+2026-11-03 实测（v2 重跑，`python src/viz/feature_eda.py`）：**11 项 PASS + 2 项观测项**（0 FAIL）。
 - 全模板公共效应：n_reviews dz>0（300/300，均值 +4.42）、daily_avg_reviews dz>0（300/300，均值 +0.31）、extreme_ratio dz>=0（296/300 上升，其余 4 个本就全 5 星，数值不变）；active_days dz=0（300/300，未动）。
 - 模板特异性：A/C 的 max_daily_reviews dz>0（+18.6 / +6.7）；B/C 的 rating_deviation dz>0（+0.36 / +0.41）。
 - **burstiness 方向已修复（Issue1 已关闭）**：A +2.34、C +0.35，均为正。机制：新增评论压在同一活跃日会引入大量 0 间隔，`std/mean` 上升；数值由 `calc_burstiness` 直接对合并后的时间戳算出，不再乘系数、不再依赖假设。
 - **B 的 burstiness / max_daily 不再"恒为 0"，降级为观测项**：B 只撒空闲日，`max_daily` 的 +0.37 全部来自 2 个没有任何空闲日的账号（uid 5683、9296 —— 正是 Issue2 点名的那两个），其余 98 个账号该值严格不变；`burstiness` −0.21 是因为往账号的安静期插入评论会让间隔序列趋于均匀（变异系数向 1 收敛），属"插入时间点"的数学后果，不是模板效应。
 - **A 的 rating_deviation 不再"恒为 0"，降级为观测项**：A 新增评论都是 5 星，必然抬高评分偏离（+0.48）。旧版为 0 是因为它根本没生成评分，只改了几个数值。
-- 另：`feature_eda.py` 里 3 条 `dz==0` 的硬判据（B 的 max_daily、B 的 burstiness、A 的 rating_deviation）在"事件层注入"下不可能成立——除非继续造假。需由 B 改为容差判定或观测项，具体建议见 PR 说明。
+- 已处理：B 的 burstiness 与 A 的 rating_deviation 改为**观测项**（只记录均值，不作 PASS/FAIL）；B 的 max_daily 保留硬判据，口径为"dz>=0 且 dz>0 的账号数等于日志补齐数"（Issue #6）。
 读图提示：图 1 中"原生水军"的 daily_avg_reviews 箱体退化为一条线（约 z=0.6），是因为大量原生假号只有 1 条评论（1/1 天），取值高度集中——这本身是 YelpChi 假号"少评短活"画像的证据。
 
 ## 10. D 模块产出：图算法社区发现

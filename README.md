@@ -102,7 +102,7 @@ fake-review-detection/
 | **D 文本 + 图** | 评论文本相似度（TF-IDF/SimHash）、用户-商品二部图、社区发现 | 第 5.2 节 文本与网络方法 |
 | **E 评估 + 统筹** | 指标对比、可视化、仓库管理、论文合稿 | 第 1、2、6 章 + 摘要 |
 
-具体姓名待补充：`TODO`
+分工姓名待组内确认（BLOCKED）；代码任务以左列为准。
 
 ## 协作规范
 
@@ -165,7 +165,16 @@ label_source, is_injected, text_available, text`。其中 **`label=1` 恒表示�
 2. `python src/step1_build_account_base.py` -> 生成 `clean_accounts.parquet` 和 `scaler_params.json`
 3. `python src/step2_sample_1000.py` -> 生成 `yelpchi_1000_accounts.csv`
 4. `python src/step3_inject_water_army_pro.py` -> 生成 `augmented_accounts_v2.parquet` 和 `injection_log_v2.json`
-5. `python src/features/build_feature_table.py` -> 生成 `feature_table.csv`（B 交付的建模交接表：burstiness 中位数填充 + 缺失标记列 + `_z` 统一重算，详见 `data_dictionary.md` 第五节）
+   - 有 `data/raw/YelpChi_reviews.csv` 时按真实时间戳重算 burstiness 并落 `events_added`；
+   - 缺 `data/raw/YelpChi_reviews.csv` 时脚本直接失败（无 CLI 开关），不会伪造事件
+5. `python src/features/build_feature_table.py --dataset yelpchi` -> 生成
+   `data/processed/features/feature_table_yelpchi.csv`、`scaler_yelpchi.json`、
+   `results/feature_manifests/feature_table_yelpchi.json` 与 `results/feature_qa_yelpchi.md`
+   （B 交付的建模交接表：burstiness 中位数填充 + 缺失标记列 + 每数据集独立 `_z` + 标签守卫，详见 `data_dictionary.md` 第五节；
+   同时刷新 `data/processed/feature_table.csv` 兼容旧下游）
+6. `python src/features/build_all.py` -> 批量构建多数据集特征表（YelpChi / YelpZip / FraudSquad×3 共 5 张已构建）；YelpNYC 写 `MISSING` 占位；缺数据时写 `blocked_by_data`，不造假表
+7. `python src/viz/feature_eda.py` -> 生成 EDA 图件并输出模板级 dz 方向性判定
+8. `python -m unittest discover -s tests -v` -> 回归测试（Issue #3 / Issue #6 / 标签守卫 / schema 类型）
 
 ## C：LOF / iForest 初步检测与诊断
 
