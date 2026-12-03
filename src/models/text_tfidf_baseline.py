@@ -61,7 +61,7 @@ def run_tfidf(ds_name):
     # 保存结果
     os.makedirs('results/final_submission', exist_ok=True)
     file_path = 'results/final_submission/text_baselines.csv'
-    file_mode = 'a' if os.path.exists(file_path) else 'w'
+    file_mode = 'w'
     header = (file_mode == 'w')
     
     out.to_csv(file_path, mode=file_mode, header=header, index=False)
