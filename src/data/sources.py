@@ -87,7 +87,7 @@ _YELPZIP_MIRROR_SIZE = 410_865_364
 
 #: 按数据集分组的下载清单
 FILES: Dict[str, List[RemoteFile]] = {
-    # YelpChi：metadata 已在工作副本中（data/raw/yelpchi/metadata.txt），不重复下载。
+    # YelpChi：metadata.txt 无公开直链、不得再分发，组内获取与 sha256 校验见 provenance.md §2.1.1。
     # 带评论文本的完整版只能走官方邮件申请渠道，不做静默替代。
     "yelpchi": [],
 
