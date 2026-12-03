@@ -61,13 +61,18 @@ def run_tfidf(ds_name):
     # 保存结果
     os.makedirs('results/final_submission', exist_ok=True)
     file_path = 'results/final_submission/text_baselines.csv'
-    file_mode = 'w'
+    # 每次运行开头会先删掉旧文件（见 __main__），这里按数据集依次追加
+    file_mode = 'a' if os.path.exists(file_path) else 'w'
     header = (file_mode == 'w')
     
     out.to_csv(file_path, mode=file_mode, header=header, index=False)
     print(f"✅ {ds_name} 跑完，追加至: {file_path}")
 
 if __name__ == "__main__":
+    # 先删旧文件：重跑不会重复写入，多个数据集也不会互相覆盖
+    old_file = 'results/final_submission/text_baselines.csv'
+    if os.path.exists(old_file):
+        os.remove(old_file)
     # 加上 YelpNYC
     for ds in ['yelpnyc', 'yelpzip', 'fraudsquad_llama3', 'fraudsquad_qwen2', 'fraudsquad_qwen_dsr1']: 
         run_tfidf(ds)
