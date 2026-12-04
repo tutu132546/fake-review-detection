@@ -1,0 +1,4 @@
+dataset,method,auc_pct,precision_pct,recall_pct,source,protocol_note
+fraudsquad_qwen2,FraudSquad（原文）,99.98,92.36,99.02,"arXiv 2510.01801 Table 4","评论级节点分类，训练/验证/测试 1%/9%/90%，有监督；未复现，口径与本项目账号级统一划分不同，不可直接比较"
+fraudsquad_llama3,FraudSquad（原文）,99.94,90.99,97.81,"arXiv 2510.01801 Table 4","同上"
+fraudsquad_qwen_dsr1,FraudSquad（原文）,99.93,89.45,95.73,"arXiv 2510.01801 Table 4","同上"
