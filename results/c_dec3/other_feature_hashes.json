@@ -1,0 +1,22 @@
+{
+  "fraudsquad_llama3": {
+    "hash": "de4d5b2bdecc0536303de55f22ab1e98eedb2e5d37be95944dd79cf91988dd30",
+    "match": true
+  },
+  "fraudsquad_qwen2": {
+    "hash": "522eb512568a42fa30716c096e66f889c8735af8371ec92226ba145b23ae205d",
+    "match": true
+  },
+  "fraudsquad_qwen_dsr1": {
+    "hash": "6f5d8416e539d236c533f584671bac4af4f2c7c2e822431b25cde1690468282e",
+    "match": true
+  },
+  "yelpnyc": {
+    "hash": "8131852256089c67b92c1362015fb65d0b69295aed903f820ae30f3da3b66b7c",
+    "match": true
+  },
+  "yelpzip": {
+    "hash": "15a96a917d810d14758cef11ea18cde72016d1c910a137ef7ba8b14f4028117a",
+    "match": true
+  }
+}

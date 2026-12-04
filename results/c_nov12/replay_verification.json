@@ -1,0 +1,44 @@
+{
+  "aggregate_rows": 18,
+  "aggregate_match": "exact, all columns including bootstrap limits",
+  "saved_score_validation": "SHA256, unique sorted IDs, finite values, AUC and P@50 recomputation",
+  "account_dataset_rows": 482503,
+  "datasets": [
+    {
+      "dataset": "yelpchi",
+      "accounts": 37763,
+      "feature_sha256": "9b39675b006464e8a6126863aa56091040a6fdb6a7638feec56fe26828e897de",
+      "scores_sha256": "041efb8fc94cf2696ac26a41760b742844770ad2cb20c899db83a9d27071488f"
+    },
+    {
+      "dataset": "fraudsquad_llama3",
+      "accounts": 8092,
+      "feature_sha256": "de4d5b2bdecc0536303de55f22ab1e98eedb2e5d37be95944dd79cf91988dd30",
+      "scores_sha256": "2c4f407aa024c52a2e58acba0894c2da8a57d8696e83fac3c30e7b16de2c6326"
+    },
+    {
+      "dataset": "fraudsquad_qwen2",
+      "accounts": 8092,
+      "feature_sha256": "522eb512568a42fa30716c096e66f889c8735af8371ec92226ba145b23ae205d",
+      "scores_sha256": "4348902be279828e3f2b0e3ed681fbaffff0a43df444aa4486a924aec172ba82"
+    },
+    {
+      "dataset": "fraudsquad_qwen_dsr1",
+      "accounts": 8092,
+      "feature_sha256": "6f5d8416e539d236c533f584671bac4af4f2c7c2e822431b25cde1690468282e",
+      "scores_sha256": "8fce0000a3e6a50e23570abfb0769108a06f9df17f135e8491807d48ea587c7e"
+    },
+    {
+      "dataset": "yelpzip",
+      "accounts": 260239,
+      "feature_sha256": "15a96a917d810d14758cef11ea18cde72016d1c910a137ef7ba8b14f4028117a",
+      "scores_sha256": "fc782e2e98f011c328a20c5adeb2601daf921d908f346744693983c6e95a0097"
+    },
+    {
+      "dataset": "yelpnyc",
+      "accounts": 160225,
+      "feature_sha256": "8131852256089c67b92c1362015fb65d0b69295aed903f820ae30f3da3b66b7c",
+      "scores_sha256": "5924a2e9ce92bd73adfd64bc39f9f51ac3721534723f67cf3c89e4fb16b51cd4"
+    }
+  ]
+}
