@@ -28,7 +28,7 @@ INTERNAL_SECTIONS = {"版本与待合稿事项"}
 HEADER = (
     "# 可解释无监督水军检测的检验：活跃度捷径、反事实解释与规避\n\n"
     "> 本文件由 `python paper/assemble.py` 从各章源文件生成，请修改源文件后重新生成。"
-    "参考文献暂按章编号，表号暂未统一，均在终审时处理。\n"
+    "参考文献在生成时按首次引用顺序统一编号；各章源文件仍保留本章编号。\n"
 )
 
 
@@ -55,14 +55,59 @@ def demote(text: str, n: int) -> str:
                   text, flags=re.M)
 
 
+REF_HEAD = re.compile(r"^#+\s*参考文献\s*$", re.M)
+REF_ITEM = re.compile(r"^\[(\d+)\]\s+(.+)$", re.M)
+CITE = re.compile(r"\[(\d+)\](?!\()")
+
+
+def ref_key(entry: str) -> str:
+    """以题名识别同一篇文献：取作者后第一个句点到文献类型标识之间的文字。"""
+    m = re.search(r"\.\s(.+?)\[[A-Z]+\]", entry)
+    title = m.group(1) if m else entry
+    return re.sub(r"[^0-9a-z]", "", title.lower())
+
+
+def split_refs(text: str):
+    """拆出本章参考文献（位于章末），返回正文与 {本章编号: 条目}。"""
+    m = REF_HEAD.search(text)
+    if not m:
+        return text, {}
+    body, tail = text[: m.start()], text[m.end():]
+    return body, {int(n): e.strip() for n, e in REF_ITEM.findall(tail)}
+
+
 def build() -> str:
-    chunks = [HEADER]
+    chunks, entries, order = [HEADER], {}, []
     for src, n in PARTS:
         if n is None:
             chunks.append(src + "\n")
             continue
         text = (ROOT / src).read_text(encoding="utf-8")
-        chunks.append(demote(drop_internal(text), n).strip() + "\n")
+        body, refs = split_refs(drop_internal(text))
+        local = {}
+        for num, entry in refs.items():
+            key = ref_key(entry)
+            entries.setdefault(key, entry)
+            local[num] = key
+
+        def renumber(m, local=local, src=src):
+            num = int(m.group(1))
+            if num not in local:
+                raise ValueError(f"{src}: 正文引用 [{num}] 不在本章参考文献中")
+            key = local[num]
+            if key not in order:
+                order.append(key)
+            return f"[{order.index(key) + 1}]"
+
+        if local:
+            body = CITE.sub(renumber, body)
+        chunks.append(demote(body, n).strip() + "\n")
+    # 列出但正文未引用的条目排在最后
+    for key in entries:
+        if key not in order:
+            order.append(key)
+    chunks.append("# 参考文献\n\n" + "\n\n".join(
+        f"[{i}] {entries[k]}" for i, k in enumerate(order, 1)) + "\n")
     return "\n---\n\n".join(chunks)
 
 
