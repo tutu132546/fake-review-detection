@@ -11,6 +11,9 @@ results/*
 !results/final_submission/*.csv
 !results/feature_manifests/
 !results/feature_manifests/*.json
+!results/fusion/
+!results/fusion/*.csv
+!results/fusion/*.csv.gz
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
