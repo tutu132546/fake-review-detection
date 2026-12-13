@@ -19,6 +19,7 @@ PARTS = [
     ("paper/5.1_检测与解释检验.md", 1),
     ("paper/ch5_2_main_comparison.md", 1),
     ("paper/ch5_3_explanation_guided_evasion.md", 1),
+    ("paper/ch5_4_fusion.md", 1),
     ("paper/ch6_conclusion.md", 0),
 ]
 
